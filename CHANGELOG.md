@@ -52,7 +52,8 @@ notable changes.
   decision shows who made it, who recorded it and when, who attached its outcome and when, and
   how many versions it has. `mnemos decision history <id>`, the MCP tool `decision_history`,
   `GET /v1/decisions/{id}/history`, gRPC `GetDecisionHistory` and the Go library and client
-  return every version. What mnemos does not know reads `unknown`.
+  return every version. What mnemos does not know reads `unknown`. Libraries that implement
+  `mnemos.Memory` themselves need the new method `DecisionHistory`.
 - `--decided-by person:<name>` or `agent:<name>` states who made a decision, on MCP, REST, gRPC
   and in Go too. mnemos never fills it from who recorded the decision.
 - **`mnemos decision delete <id>` (#638)** removes one decision with all its versions, its
