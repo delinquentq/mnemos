@@ -109,7 +109,7 @@ func openProvider(ctx context.Context, dsn string) (*store.Conn, error) {
 		Journal:       sqlite.NewJournalRepository(db),
 		Dependencies:  sqlite.NewEventDependencyRepository(db),
 		Raw:           db,
-		Closer:        db.Close,
+		Closer:        func() error { return sqlite.Close(db) },
 	}, nil
 }
 

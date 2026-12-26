@@ -26,9 +26,9 @@ func TestExpectations_ListByClaimIDsAcrossBackends(t *testing.T) {
 				}
 			}
 
-			// More ids than one SQLite statement takes, two of them twice.
+			// More ids than a statement takes on any store (65,535), two of them twice.
 			ids := []string{want.ClaimID, observed.ClaimID, want.ClaimID}
-			for i := range 6000 {
+			for i := range 70_000 {
 				ids = append(ids, fmt.Sprintf("decision:none-%d", i))
 			}
 			ids = append(ids, observed.ClaimID)

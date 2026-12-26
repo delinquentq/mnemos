@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
+	"time"
 
 	"go.klarlabs.de/mnemos/internal/domain"
 )
@@ -84,21 +86,57 @@ func pragma(ctx context.Context, conn *sql.Conn, statement string) (int, error) 
 	return first, rows.Err()
 }
 
+// logsToEmpty holds the databases whose log still has pages from before a
+// deletion, because somebody was reading. See emptyLog and Close.
+var logsToEmpty sync.Map // *sql.DB -> struct{}
+
+// waitOnClose is how long Close waits for a reader. SQLite holds up other
+// writers meanwhile.
+const waitOnClose = time.Second
+
 // emptyLog moves the write-ahead log into the database file and empties it,
 // after a deletion on db's own connections: the log holds the pages as they were
-// before. Somebody who reads meanwhile prevents that. The deletion stands then,
-// and the text goes with the next one or when the last program closes the brain.
+// before. It runs after every deleted row, so it does not wait for somebody who
+// reads. The next deletion tries again, and so does Close.
 func emptyLog(ctx context.Context, db *sql.DB) {
+	if emptied := tryEmptyLog(ctx, db, 0); emptied {
+		logsToEmpty.Delete(db)
+		return
+	}
+	if _, known := logsToEmpty.LoadOrStore(db, struct{}{}); !known {
+		slog.Warn("another program is reading the brain, so deleted text is still in the database log; the next deletion or closing the brain removes it")
+	}
+}
+
+// Close closes db. When a deletion could not empty the log, it tries once more
+// and waits a moment for whoever is reading.
+func Close(db *sql.DB) error {
+	if _, left := logsToEmpty.LoadAndDelete(db); left && !tryEmptyLog(context.Background(), db, waitOnClose) {
+		slog.Warn("another program is still reading the brain, so deleted text stays in the database log until the last program closes it")
+	}
+	return db.Close()
+}
+
+// tryEmptyLog reports false when the log still holds what was deleted.
+func tryEmptyLog(ctx context.Context, db *sql.DB, wait time.Duration) bool {
 	conn, err := db.Conn(ctx)
 	if err != nil {
-		slog.Warn("deleted text can still be in the database log", "error", err)
-		return
+		return false
 	}
 	defer func() { _ = conn.Close() }()
 	if on, err := pragma(ctx, conn, "PRAGMA secure_delete"); err != nil || on != 1 {
-		return // a server that does not know the setting keeps its own log
+		return true // a server that does not know the setting keeps its own log
 	}
-	if busy, err := pragma(ctx, conn, "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil || busy != 0 {
-		slog.Warn("another program is reading the brain; until it is done, deleted text can still be in the database log")
+	before, err := pragma(ctx, conn, "PRAGMA busy_timeout")
+	if err != nil {
+		return false
 	}
+	defer func() {
+		_, _ = pragma(context.Background(), conn, fmt.Sprintf("PRAGMA busy_timeout = %d", before))
+	}()
+	if _, err := pragma(ctx, conn, fmt.Sprintf("PRAGMA busy_timeout = %d", wait.Milliseconds())); err != nil {
+		return false
+	}
+	busy, err := pragma(ctx, conn, "PRAGMA wal_checkpoint(TRUNCATE)")
+	return err == nil && busy == 0
 }

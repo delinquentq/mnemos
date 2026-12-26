@@ -280,8 +280,11 @@ func (d Decision) SameContent(other Decision) bool {
 }
 
 // WithoutBeliefs returns the decision without the beliefs that gone reports.
+// The refuted ones are a part of them and go too; that they were refuted stays
+// in the history, and the outcome that did it stays in the decision.
 func (d Decision) WithoutBeliefs(gone func(id string) bool) Decision {
 	d.Beliefs = slices.DeleteFunc(slices.Clone(d.Beliefs), gone)
+	d.RefutedBeliefs = slices.DeleteFunc(slices.Clone(d.RefutedBeliefs), gone)
 	return d
 }
 

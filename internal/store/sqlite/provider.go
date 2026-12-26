@@ -64,7 +64,7 @@ func openProvider(_ context.Context, dsn string) (*store.Conn, error) {
 		Expectations:  NewExpectationRepository(db),
 		GlobalSchemas: NewGlobalSchemaRepository(db),
 		Raw:           db,
-		Closer:        db.Close,
+		Closer:        func() error { return Close(db) },
 	}, nil
 }
 

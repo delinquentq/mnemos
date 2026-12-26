@@ -32,6 +32,9 @@ type resetCounts struct {
 	Events        int64
 }
 
+// resetKeeps is what reset does not remove. A test compares it with the tables.
+const resetKeeps = "What was recorded or learned beside them stays: decisions (without their links to claims), actions, outcomes, incidents, lessons, playbooks, shared schemas, entities and the working memory of agents"
+
 func handleReset(args []string, f Flags) {
 	keepEvents := false
 	for _, a := range args {
@@ -48,7 +51,7 @@ func handleReset(args []string, f Flags) {
 	if keepEvents {
 		desc = "all claims, relationships, and embeddings (events kept)"
 	}
-	confirmDestructiveOrExit(f, fmt.Sprintf("This will delete %s from %s. Continue?", desc, displayDSN()))
+	confirmDestructiveOrExit(f, fmt.Sprintf("This will delete %s from %s. %s. Continue?", desc, displayDSN(), resetKeeps))
 
 	err := runJob("reset", map[string]string{"keep_events": fmt.Sprintf("%t", keepEvents)}, f.Verbose, func(ctx context.Context, _ *workflow.Job, w *govwrite.Writer) error {
 		gc, err := w.Reset(ctx, keepEvents)

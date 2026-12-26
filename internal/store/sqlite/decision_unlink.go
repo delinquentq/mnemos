@@ -95,6 +95,8 @@ func (r DecisionRepository) tryReset(ctx context.Context, keepEvents bool, by do
 	if err := tx.Commit(); err != nil {
 		return false, fmt.Errorf("commit reset: %w", err)
 	}
-	conn.emptyLog(ctx)
+	if conn.emptyLog(ctx) == domain.DeletedTextInLog {
+		logsToEmpty.Store(r.db, struct{}{}) // Close tries again, and says so if that fails
+	}
 	return false, nil
 }

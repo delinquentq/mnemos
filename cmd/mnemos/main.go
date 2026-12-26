@@ -1617,6 +1617,7 @@ func printUsage() {
 	fmt.Println("")
 	fmt.Println("Maintenance:")
 	fmt.Println("  reset [--keep-events] [--yes]        Wipe claims/relationships/embeddings (events optional)")
+	fmt.Println("                                       " + resetKeeps + ".")
 	fmt.Println("  delete-claim <id> [<id>...] [--yes]  Delete specific claims and their derived state")
 	fmt.Println("  delete-event <id> [<id>...] [--yes]  Delete events and cascade to derived claims")
 	fmt.Println("  retract-event <id> [--reason <text>] Withdraw an event as evidence (kept, recorded); retracts beliefs")
