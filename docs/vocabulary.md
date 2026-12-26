@@ -29,7 +29,7 @@ Some terms have no second name: **Evidence**, **Embedding**, **Action**,
 | REST paths and JSON bodies | Brain | `/v1/beliefs`, `/v1/episodes`, `/v1/associations`, `/v1/schemas`, `from_belief_id` |
 | gRPC (`proto/mnemos/v1`) | Brain | `Belief`, `Episode`, `AppendBeliefs` |
 | MCP tool names and I/O | Brain | `list_beliefs`, `list_dissonances`, `synthesize_schemas`, `query_reflex` |
-| CLI JSON output | Brain | `audit.v2`, `query --json` |
+| CLI JSON output | Brain | `audit.v3`, `query --json` |
 | Metrics fields | Brain | `dissonances`, `contested_beliefs` |
 | Root Go library (`go.klarlabs.de/mnemos`) | Machine | `RememberClaim`, `ClaimItem`, `SetClaimLifecycle`, `AnalogousClaims` |
 | Go HTTP client (`go.klarlabs.de/mnemos/client`) | Machine types, brain wire | `client.Claim`, `c.Claims()`, sent to `/v1/beliefs` |

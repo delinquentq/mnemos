@@ -22,7 +22,7 @@ func TestBuildAuditExport_IncludesAllResourcesByDefault(t *testing.T) {
 	seedClaimConn(t, conn, "cl2", "another", "fact", "active", 0.7, now)
 	seedRelationshipConn(t, conn, "r1", "supports", "cl1", "cl2", now)
 
-	exp, err := buildAuditExport(context.Background(), conn, "/tmp/test.db", false)
+	exp, err := buildAuditExport(context.Background(), conn, "/tmp/test.db", auditOptions{})
 	if err != nil {
 		t.Fatalf("buildAuditExport: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestBuildAuditExport_IncludesEmbeddingsOnRequest(t *testing.T) {
 		t.Fatalf("seed embedding: %v", err)
 	}
 
-	exp, err := buildAuditExport(context.Background(), conn, "/tmp/test.db", true)
+	exp, err := buildAuditExport(context.Background(), conn, "/tmp/test.db", auditOptions{embeddings: true})
 	if err != nil {
 		t.Fatalf("buildAuditExport: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestBuildAuditExport_IncludesEmbeddingsOnRequest(t *testing.T) {
 func TestBuildAuditExport_EmptyDBYieldsZeroCounts(t *testing.T) {
 	_, conn := openTestStore(t)
 
-	exp, err := buildAuditExport(context.Background(), conn, "/tmp/empty.db", false)
+	exp, err := buildAuditExport(context.Background(), conn, "/tmp/empty.db", auditOptions{})
 	if err != nil {
 		t.Fatalf("buildAuditExport: %v", err)
 	}

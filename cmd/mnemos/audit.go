@@ -25,7 +25,19 @@ type auditExport struct {
 	Evidence      []claimEvidenceItem `json:"evidence"`
 	Relationships []relationshipDTO   `json:"associations"`
 	Embeddings    []embeddingDTO      `json:"embeddings,omitempty"`
+	Decisions     []auditDecisionDTO  `json:"decisions"`
+	Actions       []actionDTO         `json:"actions"`
+	Outcomes      []outcomeDTO        `json:"outcomes"`
+	Expectations  []expectationDTO    `json:"expectations"`
+	// ReferencesLeftOut is set when --no-references kept the links of the
+	// decisions out of this file.
+	ReferencesLeftOut bool `json:"references_left_out,omitempty"`
+	// LeftOut names what the brain stores and no export holds.
+	LeftOut []auditLeftOutDTO `json:"left_out"`
 }
+
+// auditOptions says what the export holds.
+type auditOptions struct{ embeddings, references bool }
 
 type auditCounts struct {
 	Events        int `json:"episodes"`
@@ -33,18 +45,21 @@ type auditCounts struct {
 	Evidence      int `json:"evidence"`
 	Relationships int `json:"associations"`
 	Embeddings    int `json:"embeddings"`
+	Decisions     int `json:"decisions"`
+	Actions       int `json:"actions"`
+	Outcomes      int `json:"outcomes"`
+	Expectations  int `json:"expectations"`
 }
 
-// auditSchemaVersion is bumped to v2 for the ADR-0011 brain-native wire rename:
-// the top-level collections are now episodes/beliefs/associations (matching the
-// brain-native edge fields belief_id/from_belief_id), a deliberate breaking
-// change to the export format.
-const auditSchemaVersion = "audit.v2"
+// auditSchemaVersion: v2 was the ADR-0011 rename to episodes, beliefs and
+// associations. v3 (#637) adds decisions, actions, outcomes, expectations and
+// left_out, and changes nothing that v2 had.
+const auditSchemaVersion = "audit.v3"
 
 // handleAudit dispatches `mnemos audit` and its subcommands.
 //
-// `mnemos audit` (no subcommand) keeps the legacy point-in-time
-// snapshot for backups and compliance reviews. `mnemos audit who
+// `mnemos audit` (no subcommand) is a point-in-time snapshot for reviews. It
+// is no backup: nothing reads it back in. `mnemos audit who
 // <id>` filters to a single principal's writes — the F.5 audit
 // surface that closes the loop on per-actor governance.
 func handleAudit(args []string, flags Flags) {
@@ -53,11 +68,13 @@ func handleAudit(args []string, flags Flags) {
 		return
 	}
 
-	includeEmbeddings := false
+	opts := auditOptions{references: true}
 	for _, a := range args {
 		switch a {
 		case "--include-embeddings":
-			includeEmbeddings = true
+			opts.embeddings = true
+		case "--no-references":
+			opts.references = false
 		default:
 			exitWithMnemosError(false, NewUserError("unknown audit flag %q", a))
 			return
@@ -76,7 +93,7 @@ func handleAudit(args []string, flags Flags) {
 
 	// Redacted: the export is written to a file and archived, so it must not
 	// carry the DSN's password (see displayDSN).
-	export, err := buildAuditExport(ctx, conn, displayDSN(), includeEmbeddings)
+	export, err := buildAuditExport(ctx, conn, displayDSN(), opts)
 	if err != nil {
 		exitWithMnemosError(false, NewSystemError(err, "build audit export"))
 		return
@@ -88,14 +105,11 @@ func handleAudit(args []string, flags Flags) {
 		exitWithMnemosError(false, NewSystemError(err, "encode audit export"))
 		return
 	}
-	if err := warnDecisionsLeftOut(ctx, conn, os.Stderr, "this export"); err != nil {
-		exitWithMnemosError(false, NewSystemError(err, "count decisions"))
-	}
+	fmt.Fprintln(os.Stderr, "note: not a backup; to keep everything, copy the database. Not in this export: "+auditLeftOutSummary())
 }
 
 // warnDecisionsLeftOut says how many decisions the brain holds that where does
-// not contain, and says nothing when there are none. The export carries them
-// once #637 is done.
+// not contain, and says nothing when there are none.
 func warnDecisionsLeftOut(ctx context.Context, conn *store.Conn, w io.Writer, where string) error {
 	if conn.Decisions == nil {
 		return nil
@@ -108,7 +122,7 @@ func warnDecisionsLeftOut(ctx context.Context, conn *store.Conn, w io.Writer, wh
 	return err
 }
 
-func buildAuditExport(ctx context.Context, conn *store.Conn, dbPath string, includeEmbeddings bool) (auditExport, error) {
+func buildAuditExport(ctx context.Context, conn *store.Conn, dbPath string, opts auditOptions) (auditExport, error) {
 	events, err := loadAllEventsForPush(ctx, conn)
 	if err != nil {
 		return auditExport{}, fmt.Errorf("load events: %w", err)
@@ -122,6 +136,23 @@ func buildAuditExport(ctx context.Context, conn *store.Conn, dbPath string, incl
 		return auditExport{}, fmt.Errorf("load relationships: %w", err)
 	}
 
+	decisions, err := loadDecisionsForAudit(ctx, conn, opts.references)
+	if err != nil {
+		return auditExport{}, fmt.Errorf("load decisions: %w", err)
+	}
+	actions, err := loadActionsForAudit(ctx, conn)
+	if err != nil {
+		return auditExport{}, fmt.Errorf("load actions: %w", err)
+	}
+	outcomes, err := loadOutcomesForAudit(ctx, conn)
+	if err != nil {
+		return auditExport{}, fmt.Errorf("load outcomes: %w", err)
+	}
+	expectations, err := loadExpectationsForAudit(ctx, conn, claims)
+	if err != nil {
+		return auditExport{}, fmt.Errorf("load expectations: %w", err)
+	}
+
 	export := auditExport{
 		SchemaVersion: auditSchemaVersion,
 		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
@@ -130,15 +161,26 @@ func buildAuditExport(ctx context.Context, conn *store.Conn, dbPath string, incl
 		Claims:        claims,
 		Evidence:      evidence,
 		Relationships: rels,
+		Decisions:     decisions,
+		Actions:       actions,
+		Outcomes:      outcomes,
+		Expectations:  expectations,
+
+		ReferencesLeftOut: !opts.references,
+		LeftOut:           auditLeftOut,
 		Counts: auditCounts{
 			Events:        len(events),
 			Claims:        len(claims),
 			Evidence:      len(evidence),
 			Relationships: len(rels),
+			Decisions:     len(decisions),
+			Actions:       len(actions),
+			Outcomes:      len(outcomes),
+			Expectations:  len(expectations),
 		},
 	}
 
-	if includeEmbeddings {
+	if opts.embeddings {
 		embs, err := loadAllEmbeddingsForPush(ctx, conn)
 		if err != nil {
 			return auditExport{}, fmt.Errorf("load embeddings: %w", err)

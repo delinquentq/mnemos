@@ -242,7 +242,7 @@ The thinking behind Mnemos, in plain language and in depth:
 | `mnemos query --hops <N> <question>` | Expand result claims by N supports/contradicts hops (max 5) |
 | `mnemos query --llm <question>` | Query with LLM-grounded answer generation |
 | `mnemos metrics` | Knowledge base statistics |
-| `mnemos audit [--include-embeddings]` | Export episodes, beliefs, evidence and associations as JSON. Decisions and their history are not in it yet (#637); for a full backup, copy the database |
+| `mnemos audit [--include-embeddings] [--no-references]` | Export knowledge as JSON: episodes, beliefs, evidence, associations, decisions with their links and history, actions, outcomes and expectations. `--no-references` leaves out the links, which can name private repositories, for a file that goes to somebody else. The file names what it leaves out. It is no backup, because nothing reads it back in: copy the database for that |
 | `mnemos resolve <winner> --over <loser> [--reason "..."]` | Resolve a contradiction: winner → resolved, loser → deprecated |
 | `mnemos resolve <new> --supersedes <old> [--reason "..."]` | Temporal supersession: close `old.valid_to` at `new.valid_from`. Old claim keeps its status — it remained true while it was true. |
 | `mnemos query --at YYYY-MM-DD "..."` | Point-in-time query against the temporal-validity layer |
