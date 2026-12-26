@@ -478,6 +478,11 @@ func (r ClaimRepository) DeleteAll(ctx context.Context) error {
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %s`, qualify(r.ns, "claim_trust_input_history"))); err != nil {
 		return fmt.Errorf("delete claim_trust_input_history: %w", err)
 	}
+	// The table also holds the expectations of decisions, which stay.
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %s WHERE claim_id IN (SELECT id FROM %s)`,
+		qualify(r.ns, "claim_expectations"), qualify(r.ns, "claims"))); err != nil {
+		return fmt.Errorf("delete claim_expectations: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %s`, qualify(r.ns, "claims"))); err != nil {
 		return fmt.Errorf("delete claims: %w", err)
 	}

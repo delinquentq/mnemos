@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -16,16 +15,6 @@ import (
 	"go.klarlabs.de/mnemos/internal/domain"
 	"go.klarlabs.de/mnemos/internal/store"
 )
-
-func decisionBackends(t *testing.T) []backendConn {
-	t.Helper()
-	conn, err := store.Open(context.Background(), "libsql://"+filepath.Join(t.TempDir(), "versions.db"))
-	if err != nil {
-		t.Fatalf("open libsql: %v", err)
-	}
-	t.Cleanup(func() { _ = conn.Close() })
-	return append(openBackends(t), backendConn{name: "libsql", conn: conn})
-}
 
 func versionsOf(t *testing.T, conn *store.Conn, id string) []domain.DecisionVersion {
 	t.Helper()
@@ -63,7 +52,7 @@ func TestDecisionVersions_AcrossBackends(t *testing.T) {
 	at := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
 	person := domain.WrittenBy{Kind: domain.WriterPerson, ID: "usr-1"}
 	agent := domain.WrittenBy{Kind: domain.WriterAgent, ID: "claude-code", Session: "s-7", ForUser: "usr-1"}
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			for _, id := range []string{"cl-v1", "cl-v2"} {
 				if err := b.conn.Claims.Upsert(ctx, []domain.Claim{{ID: id, Text: id, Type: domain.ClaimTypeFact, Status: domain.ClaimStatusActive, Confidence: 0.5, CreatedAt: at}}); err != nil {
@@ -132,7 +121,7 @@ func TestDecisionVersions_AcrossBackends(t *testing.T) {
 
 func TestDecisionVersions_UnknownDecision(t *testing.T) {
 	ctx := context.Background()
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			if err := b.conn.Decisions.AttachOutcome(ctx, "dc-none", "oc-1", domain.WrittenBy{}); err == nil || !strings.Contains(err.Error(), "not found") {
 				t.Errorf("attach to an unknown decision: %v", err)
@@ -149,7 +138,7 @@ func TestDecisionVersions_UnknownDecision(t *testing.T) {
 // one, and the next change saves that state.
 func TestDecisionVersions_StatesFromAnOlderMnemos(t *testing.T) {
 	ctx := context.Background()
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		db, ok := b.conn.Raw.(*sql.DB)
 		if !ok {
 			continue // the memory store has no older version on the same data
@@ -202,7 +191,7 @@ func TestDecisionVersions_StatesFromAnOlderMnemos(t *testing.T) {
 func TestDecisionVersions_WritersAtTheSameTime(t *testing.T) {
 	ctx := context.Background()
 	const writers, rounds = 6, 10
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			// A libSQL file does not wait for another writer; it says so.
 			busy := func(err error) bool {
@@ -276,7 +265,7 @@ func TestDecisionVersions_WritersAtTheSameTime(t *testing.T) {
 
 func TestDecisionVersions_GoWithTheirDecision(t *testing.T) {
 	ctx := context.Background()
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			d := domain.Decision{ID: "dc-gone", Statement: "s", RiskLevel: domain.RiskLevelLow, ChosenAt: time.Now()}
 			if err := b.conn.Decisions.Append(ctx, d, domain.WrittenBy{}); err != nil {
@@ -301,7 +290,7 @@ func TestDecisionVersions_GoWithTheirDecision(t *testing.T) {
 func TestDecisionVersions_FirstWritersAtTheSameTime(t *testing.T) {
 	ctx := context.Background()
 	const writers, rounds = 6, 5
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		if b.name == "libsql" {
 			continue // refuses all but one writer, see the test above
 		}
@@ -332,7 +321,7 @@ func TestDecisionVersions_FirstWritersAtTheSameTime(t *testing.T) {
 // changes nothing.
 func TestDecisionVersions_AWriterThatWaitsTooLongGivesUp(t *testing.T) {
 	ctx := context.Background()
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		if b.name != "postgres" && b.name != "mysql" {
 			continue // the others lock the whole file or nothing
 		}
@@ -380,7 +369,7 @@ func TestDecisionVersions_AWriterThatWaitsTooLongGivesUp(t *testing.T) {
 // every backend and beyond the size of one read.
 func TestListStoredVersions(t *testing.T) {
 	ctx := context.Background()
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			ids := []string{"dc-none"}
 			for _, id := range []string{"dc-one", "dc-two"} {

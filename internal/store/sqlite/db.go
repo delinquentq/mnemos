@@ -957,7 +957,9 @@ CREATE TABLE IF NOT EXISTS relate_token_state (
 // came later in the same unreleased generation; as a new table it needs no bump.
 // v43 (#633, ADR 0051) adds decision_refs and decision_ref_history with their
 // indexes (CREATE TABLE/INDEX IF NOT EXISTS): the work a decision belongs to.
-const currentSchemaVersion = 43
+// v44 (#647) removes the words of beliefs that no longer exist. A libSQL
+// connection does not enforce foreign keys, so deletes left them behind.
+const currentSchemaVersion = 44
 
 // addMissingColumn declares one defensive column-add. Each entry is
 // idempotent: if the column already exists in the table we skip it,
@@ -1219,6 +1221,12 @@ INSERT INTO claims_fts(claim_id, text) SELECT id, text FROM claims;
 		// triggers' back, so the rowid maps no longer describe them.
 		if err := reconcileFTSMaps(db); err != nil {
 			return err
+		}
+	}
+
+	if userVersion < 44 {
+		if _, err := db.Exec(`DELETE FROM claim_tokens WHERE claim_id NOT IN (SELECT id FROM claims)`); err != nil {
+			return fmt.Errorf("remove words of deleted claims: %w", err)
 		}
 	}
 

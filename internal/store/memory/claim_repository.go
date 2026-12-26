@@ -565,6 +565,10 @@ func (r ClaimRepository) ListAllEvidence(_ context.Context) ([]domain.ClaimEvide
 func (r ClaimRepository) DeleteAll(_ context.Context) error {
 	r.state.mu.Lock()
 	defer r.state.mu.Unlock()
+	// The map also holds the expectations of decisions, which stay.
+	for id := range r.state.claims {
+		delete(r.state.expectations, id)
+	}
 	r.state.claims = map[string]storedClaim{}
 	r.state.claimOrder = nil
 	r.state.evidence = map[string]map[string]time.Time{}

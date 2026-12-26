@@ -2,12 +2,10 @@ package store_test
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"go.klarlabs.de/mnemos/internal/domain"
-	"go.klarlabs.de/mnemos/internal/store"
 )
 
 // A decision's service, environment and team must come back on every backend
@@ -15,13 +13,6 @@ import (
 // nor read them, so a decision recorded with a scope lost it without an error.
 func TestDecisionScope_RoundTripAcrossBackends(t *testing.T) {
 	backends := openBackends(t)
-	libsqlConn, err := store.Open(context.Background(), "libsql://"+filepath.Join(t.TempDir(), "decisions.db"))
-	if err != nil {
-		t.Fatalf("open libsql: %v", err)
-	}
-	t.Cleanup(func() { _ = libsqlConn.Close() })
-	backends = append(backends, backendConn{name: "libsql", conn: libsqlConn})
-
 	ctx := context.Background()
 	want := domain.Scope{Service: "checkout", Env: "production", Team: "payments"}
 	for _, b := range backends {

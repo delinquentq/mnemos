@@ -36,6 +36,7 @@ func openBackends(t *testing.T) []backendConn {
 	dsns := []struct{ name, dsn, drop string }{
 		{name: "memory", dsn: "memory://trust-sentinel"},
 		{name: "sqlite", dsn: "sqlite://" + filepath.Join(t.TempDir(), "trust.db")},
+		{name: "libsql", dsn: "libsql://" + filepath.Join(t.TempDir(), "trust-libsql.db")},
 	}
 	if pg := os.Getenv("TEST_POSTGRES_DSN"); pg != "" {
 		dsns = append(dsns, struct{ name, dsn, drop string }{

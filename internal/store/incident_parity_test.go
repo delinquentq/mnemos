@@ -2,13 +2,11 @@ package store_test
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"go.klarlabs.de/mnemos/internal/domain"
 	"go.klarlabs.de/mnemos/internal/incident"
-	"go.klarlabs.de/mnemos/internal/store"
 )
 
 // Incidents must exist and round-trip identically on every backend. Until
@@ -21,13 +19,6 @@ import (
 // path every transport uses (open → get → list → why-wrong → resolve).
 func TestIncidents_RoundTripAcrossBackends(t *testing.T) {
 	backends := openBackends(t)
-	libsqlConn, err := store.Open(context.Background(), "libsql://"+filepath.Join(t.TempDir(), "incidents.db"))
-	if err != nil {
-		t.Fatalf("open libsql: %v", err)
-	}
-	t.Cleanup(func() { _ = libsqlConn.Close() })
-	backends = append(backends, backendConn{name: "libsql", conn: libsqlConn})
-
 	ctx := context.Background()
 	opened := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
 	resolved := opened.Add(2 * time.Hour)
