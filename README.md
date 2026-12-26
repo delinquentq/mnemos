@@ -252,8 +252,8 @@ The thinking behind Mnemos, in plain language and in depth:
 | `mnemos entities show <name\|id>` | Show one entity and the claims linked to it |
 | `mnemos entities merge <winner> <loser>` | Collapse one entity into another (manual canonicalisation) |
 | `mnemos extract-entities [--all]` | Backfill entity links for claims that predate the v0.9 prompt |
-| `mnemos reset [--keep-events] [--yes]` | Wipe claims/relationships/embeddings (events optional) |
-| `mnemos delete-claim <id>...` | Delete specific claims and their derived state |
+| `mnemos reset [--keep-events] [--yes]` | Wipe claims/relationships/embeddings (events optional), all of it or, on an error, nothing. Decisions stay, without their links to claims |
+| `mnemos delete-claim <id>...` | Delete specific claims and their derived state. A decision that names one stays, without the link; its history shows the change. Single words of the text can stay in a SQLite file, in the search index and in free space. The episode the claim came from stays too (`delete-event`) |
 | `mnemos delete-event <id>...` | Delete events and cascade to derived claims |
 | `mnemos reembed [--force] [--dry-run]` | (Re)generate claim embeddings under the current embed config |
 | `mnemos recompute-trust` | Rebuild `trust_score` for every claim (confidence × corroboration × freshness) |

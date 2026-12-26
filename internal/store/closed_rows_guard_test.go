@@ -37,6 +37,7 @@ func TestClosedRows_OnlyRecordedReadsSeeThem(t *testing.T) {
 		}
 	}
 	tableAllowed[filepath.Join("internal", "store", "sqlite", "db.go")] = true
+	tableAllowed[filepath.Join("internal", "store", "reset.go")] = true // deletes them, reads nothing
 
 	listers := map[string]bool{
 		"ListClosedEvidenceByClaimIDs": true, "ListClosedEvidenceByEventIDs": true,

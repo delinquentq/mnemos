@@ -886,7 +886,8 @@ func (r fakeDecisionRepo) AttachOutcome(_ context.Context, _, _ string, _ domain
 func (r fakeDecisionRepo) CountAll(_ context.Context) (int64, error) {
 	return int64(len(r.decisions)), nil
 }
-func (r fakeDecisionRepo) DeleteAll(_ context.Context) error { return nil }
+func (r fakeDecisionRepo) DeleteAll(_ context.Context) error                            { return nil }
+func (r fakeDecisionRepo) UnlinkBelief(context.Context, string, domain.WrittenBy) error { return nil }
 func (r fakeDecisionRepo) AppendBeliefs(_ context.Context, _ string, _ []string) error {
 	return nil
 }

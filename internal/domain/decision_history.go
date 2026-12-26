@@ -279,6 +279,21 @@ func (d Decision) SameContent(other Decision) bool {
 		slices.Equal(union(d.RefutedBeliefs, nil), union(other.RefutedBeliefs, nil))
 }
 
+// WithoutBeliefs returns the decision without the beliefs that gone reports.
+func (d Decision) WithoutBeliefs(gone func(id string) bool) Decision {
+	d.Beliefs = slices.DeleteFunc(slices.Clone(d.Beliefs), gone)
+	return d
+}
+
+// BeliefsDropped returns the beliefs current names and after does not. current
+// is nil for a new decision.
+func BeliefsDropped(current *Decision, after Decision) []string {
+	if current == nil {
+		return nil
+	}
+	return slices.DeleteFunc(slices.Clone(current.Beliefs), func(id string) bool { return slices.Contains(after.Beliefs, id) })
+}
+
 // DecisionVersionsFor returns the versions to store when a decision goes from
 // current to after, in order. current is nil for a new decision, last is its
 // latest stored version, nil without one. Nothing changed means none, and a
