@@ -61,6 +61,8 @@ notable changes.
   deleted, by whom and when (`mnemos decision history --deletions`). In a SQLite brain the text
   is overwritten in the file too. Backups, exports, copies and logs are not reached, so change a
   password that was recorded.
+- `MNEMOS_SESSION_ID` names the session a decision is recorded in, whatever program or person sets
+  it. Until now only an agent's own session and netrun's were noted.
 - `mnemos decision record` takes `--service`, `--env` and `--team`, and so do MCP, REST and the
   Go library. Their reads return all three.
 - **Link a decision to the work it belongs to (#633).** `mnemos decision record --ref
