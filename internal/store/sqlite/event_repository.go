@@ -176,7 +176,11 @@ func (r EventRepository) DeleteByID(ctx context.Context, id string) error {
 	if _, err := r.db.ExecContext(ctx, `DELETE FROM pending_references WHERE event_id = ?`, id); err != nil {
 		return fmt.Errorf("delete pending references of event %s: %w", id, err)
 	}
-	return r.q.DeleteEventByID(ctx, id)
+	if err := r.q.DeleteEventByID(ctx, id); err != nil {
+		return err
+	}
+	emptyLog(ctx, r.db)
+	return nil
 }
 
 // DeleteAll wipes the events table. Used by `mnemos reset`.

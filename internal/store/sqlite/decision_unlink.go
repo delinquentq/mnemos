@@ -95,5 +95,6 @@ func (r DecisionRepository) tryReset(ctx context.Context, keepEvents bool, by do
 	if err := tx.Commit(); err != nil {
 		return false, fmt.Errorf("commit reset: %w", err)
 	}
+	conn.emptyLog(ctx)
 	return false, nil
 }

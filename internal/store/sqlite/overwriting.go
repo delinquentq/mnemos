@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"go.klarlabs.de/mnemos/internal/domain"
 )
@@ -81,4 +82,23 @@ func pragma(ctx context.Context, conn *sql.Conn, statement string) (int, error) 
 		return 0, err
 	}
 	return first, rows.Err()
+}
+
+// emptyLog moves the write-ahead log into the database file and empties it,
+// after a deletion on db's own connections: the log holds the pages as they were
+// before. Somebody who reads meanwhile prevents that. The deletion stands then,
+// and the text goes with the next one or when the last program closes the brain.
+func emptyLog(ctx context.Context, db *sql.DB) {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		slog.Warn("deleted text can still be in the database log", "error", err)
+		return
+	}
+	defer func() { _ = conn.Close() }()
+	if on, err := pragma(ctx, conn, "PRAGMA secure_delete"); err != nil || on != 1 {
+		return // a server that does not know the setting keeps its own log
+	}
+	if busy, err := pragma(ctx, conn, "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil || busy != 0 {
+		slog.Warn("another program is reading the brain; until it is done, deleted text can still be in the database log")
+	}
 }

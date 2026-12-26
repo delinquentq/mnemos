@@ -160,7 +160,7 @@ func translateDSN(dsn string) (string, error) {
 		// setting: it answers each statement on whichever connection it likes, so
 		// a PRAGMA sent once would hold for some statements and not for others.
 		// The deletes therefore name every table themselves.
-		return "file:" + path + "?_pragma=foreign_keys(1)", nil
+		return "file:" + path + "?_pragma=foreign_keys(1)&_pragma=secure_delete(1)", nil
 	}
 	// Remote form: pass through unchanged. The driver parses
 	// libsql://… directly.

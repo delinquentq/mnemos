@@ -921,6 +921,7 @@ func (r ClaimRepository) DeleteCascade(ctx context.Context, claimID string) erro
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit claim delete tx: %w", err)
 	}
+	emptyLog(ctx, r.db)
 	return nil
 }
 
@@ -991,6 +992,7 @@ func (r ClaimRepository) DeleteAll(ctx context.Context) error {
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit claims delete-all tx: %w", err)
 	}
+	emptyLog(ctx, r.db)
 	return nil
 }
 
