@@ -8,6 +8,31 @@ notable changes.
 
 ## [Unreleased]
 
+## [0.142.0] — 2026-12-26
+
+A decision now has a history: mnemos keeps every version of it, who wrote it and when. It can be
+linked to the task, pull request, commit or ADR it belongs to, and removed for good.
+
+**Before you upgrade, make a copy of the brain** (SQLite: `sqlite3 <brain.db> ".backup before.db"`).
+The schema goes from v41 to v43 the first time this version opens it, also for a read. mnemos
+0.141.1 can go on using the same brain, on SQLite, Postgres and MySQL. In a SQLite file, text
+that 0.141.1 replaces is not overwritten; `VACUUM` clears that.
+
+### Known problems
+
+- A belief cannot be deleted while a decision names it, and `mnemos reset` then stops half way
+  (#650). Until the next release, delete the decision first (`mnemos decision delete <id>`), then
+  the belief.
+- Words of a deleted belief or episode can stay in a SQLite file (#651). `sqlite3 <brain.db> VACUUM`
+  clears free space; the search index is cleaned only with 0.143.0.
+
+### Security
+
+- **Over gRPC, the recorder of an action, outcome or decision is always the token's owner.** A
+  `created_by` in the message used to win, so a caller with a write token could record under
+  another name. It is now ignored, as REST does. Entries from before stay as they are. Affected:
+  v0.13.0 to v0.141.1 with `mnemos serve --grpc-port`.
+
 ### Fixed
 
 - **Postgres and MySQL keep a decision's service, environment and team (#641).** A decision
@@ -31,7 +56,6 @@ notable changes.
 
 - "What happened with X" is now answered from any stored fact that names X, where it used to
   be `insufficient_evidence`. The same goes for "tell me about X" and "what do we know about X".
-
 - Recording a decision again under its id keeps the service, environment and team it had
   when none is given, and replaces all three when one is. Until now a new value was
   dropped without a word. An empty outcome no longer clears the stored one. To correct a
@@ -52,7 +76,8 @@ notable changes.
   decision shows who made it, who recorded it and when, who attached its outcome and when, and
   how many versions it has. `mnemos decision history <id>`, the MCP tool `decision_history`,
   `GET /v1/decisions/{id}/history`, gRPC `GetDecisionHistory` and the Go library and client
-  return every version. What mnemos does not know reads `unknown`.
+  return every version. What mnemos does not know reads `unknown`. Libraries that implement
+  `mnemos.Memory` themselves need the new method `DecisionHistory`.
 - `--decided-by person:<name>` or `agent:<name>` states who made a decision, on MCP, REST, gRPC
   and in Go too. mnemos never fills it from who recorded the decision.
 - **`mnemos decision delete <id>` (#638)** removes one decision with all its versions, its
@@ -61,6 +86,8 @@ notable changes.
   deleted, by whom and when (`mnemos decision history --deletions`). In a SQLite brain the text
   is overwritten in the file too. Backups, exports, copies and logs are not reached, so change a
   password that was recorded.
+- `MNEMOS_SESSION_ID` names the session a decision is recorded in, whatever program or person sets
+  it. Until now only an agent's own session and netrun's were noted.
 - `mnemos decision record` takes `--service`, `--env` and `--team`, and so do MCP, REST and the
   Go library. Their reads return all three.
 - **Link a decision to the work it belongs to (#633).** `mnemos decision record --ref
@@ -79,7 +106,6 @@ notable changes.
   outcome you expect, and `mnemos decision observe` records what arrived. Until now this
   needed MCP or an API.
 - Reading a decision returns its expected outcome and the value that arrived, on every surface.
-
 - `MNEMOS_LLM_PROVIDER=none` turns language models off, including the automatic use of a local
   Ollama, which the quickstart now mentions. `MNEMOS_EMBED_PROVIDER=none` does the same for
   embeddings only. A command that asks for either with `--llm` or `--embed` then stops with an

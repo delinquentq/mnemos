@@ -80,4 +80,5 @@ plumbing, diagnostics and test hooks.
 | Variable | Description |
 |---|---|
 | `MNEMOS_CONFIG` | Path to the mnemos.yaml to load, overriding discovery. The --config flag wins over it. It names the file, so it cannot be set in the file. |
+| `MNEMOS_SESSION_ID` | Names the session of work a decision is recorded in, for the command line and for an MCP server an agent starts. It is shown with who recorded the decision. An agent's own session id goes before it. Without it, `NETRUN_SESSION_ID` is used on the command line where it is set. |
 | `MNEMOS_RELATE_TRACE` | Diagnostics: when true, every incremental relate pass writes one line to stderr (candidates, pairs evaluated, edges kept, tokens the candidate budget skipped). |

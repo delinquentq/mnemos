@@ -64,6 +64,10 @@ fills them from the call and the process.
 - `NETRUN_SESSION_ID` means a supervised session. A person can work in one too,
   so on its own it does not make the writer an agent: the kind stays
   `configured_user` or `unknown`, and the session is stored as `netrun:<id>`.
+  *Clarified on 2026-12-26:* `MNEMOS_SESSION_ID` is the neutral way to name a
+  session, for any program or person, and goes first. An agent that gives no
+  session of its own gets it too. netrun is one known source among others that
+  may follow, and none is needed.
 - An agent that sets none of these is recorded as `configured_user` or
   `unknown`, never as a person.
 

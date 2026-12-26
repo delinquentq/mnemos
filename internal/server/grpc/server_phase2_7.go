@@ -76,6 +76,7 @@ func (s *Server) AppendActions(ctx context.Context, req *mnemosv1.AppendActionsR
 	if len(req.Actions) > maxBatchRecords {
 		return nil, status.Errorf(codes.InvalidArgument, "actions batch size %d exceeds max %d", len(req.Actions), maxBatchRecords)
 	}
+	// The token names the recorder; created_by in the message is ignored.
 	actor := actorFromContext(ctx)
 	accepted := 0
 	for i, a := range req.Actions {
@@ -94,7 +95,7 @@ func (s *Server) AppendActions(ctx context.Context, req *mnemosv1.AppendActionsR
 			Actor:     a.Actor,
 			At:        at,
 			Metadata:  a.Metadata,
-			CreatedBy: firstNonEmptyStr(a.CreatedBy, actor),
+			CreatedBy: actor,
 		}
 		if _, err := s.writerFor(ctx).Action(ctx, action); err != nil {
 			return nil, status.Errorf(codes.Internal, "append action %s: %v", action.ID, err)
@@ -142,6 +143,7 @@ func (s *Server) AppendOutcomes(ctx context.Context, req *mnemosv1.AppendOutcome
 	if len(req.Outcomes) > maxBatchRecords {
 		return nil, status.Errorf(codes.InvalidArgument, "outcomes batch size %d exceeds max %d", len(req.Outcomes), maxBatchRecords)
 	}
+	// The token names the recorder; created_by in the message is ignored.
 	actor := actorFromContext(ctx)
 	accepted := 0
 	for i, o := range req.Outcomes {
@@ -160,7 +162,7 @@ func (s *Server) AppendOutcomes(ctx context.Context, req *mnemosv1.AppendOutcome
 			Notes:      o.Notes,
 			ObservedAt: observed,
 			Source:     o.Source,
-			CreatedBy:  firstNonEmptyStr(o.CreatedBy, actor),
+			CreatedBy:  actor,
 		}
 		// autoEdge=false: the grpc surface intentionally does NOT fire
 		// action_of/outcome_of edges (see the godoc above); that wiring
@@ -278,6 +280,7 @@ func (s *Server) AppendDecisions(ctx context.Context, req *mnemosv1.AppendDecisi
 	if len(req.Decisions) > maxBatchRecords {
 		return nil, status.Errorf(codes.InvalidArgument, "decisions batch size %d exceeds max %d", len(req.Decisions), maxBatchRecords)
 	}
+	// The token names the recorder; created_by in the message is ignored.
 	actor := actorFromContext(ctx)
 	accepted := 0
 	for i, d := range req.Decisions {
@@ -304,7 +307,7 @@ func (s *Server) AppendDecisions(ctx context.Context, req *mnemosv1.AppendDecisi
 			OutcomeID:    d.OutcomeId,
 			Scope:        contextFromProto(d.Context),
 			ChosenAt:     chosen,
-			CreatedBy:    firstNonEmptyStr(d.CreatedBy, actor),
+			CreatedBy:    actor,
 		}
 		// The expected outcome (ADR 0049) is checked before the decision is
 		// written, so a decision with an unusable expectation is refused whole.
@@ -611,13 +614,4 @@ func timestampOrZero(t *timestamppb.Timestamp) time.Time {
 		return time.Time{}
 	}
 	return t.AsTime()
-}
-
-func firstNonEmptyStr(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
-	}
-	return ""
 }

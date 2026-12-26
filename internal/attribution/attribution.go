@@ -66,6 +66,9 @@ func FromMCP(client string, claims *auth.Claims, configuredUser string, getenv f
 		if by.ID == "" {
 			by.ID = started
 		}
+		if session == "" {
+			session = clean(getenv(SessionEnv))
+		}
 		by.Session = session
 	}
 	switch {
@@ -88,18 +91,39 @@ func FromMCP(client string, claims *auth.Claims, configuredUser string, getenv f
 func FromCLI(configuredUser string, getenv func(string) string) domain.WrittenBy {
 	user := registered(configuredUser)
 	if agent, session := agentIn(getenv); agent != "" {
+		if session == "" {
+			session = clean(getenv(SessionEnv))
+		}
 		return domain.WrittenBy{Kind: domain.WriterAgent, ID: agent, Session: session, ForUser: user}
 	}
 	by := domain.WrittenBy{Kind: domain.WriterUnknown}
 	if user != "" {
 		by.Kind, by.ID = domain.WriterConfiguredUser, user
 	}
-	// A person can work in a supervised session too, so it is noted and makes
-	// nobody an agent.
-	if session := clean(getenv("NETRUN_SESSION_ID")); session != "" {
-		by.Session = "netrun:" + session
-	}
+	by.Session = workSession(getenv)
 	return by
+}
+
+// SessionEnv names the session work belongs to. Any program or person can set
+// it.
+const SessionEnv = "MNEMOS_SESSION_ID"
+
+// workSessions are variables that name a session of work, in the order they are
+// asked. A person can work in one too, so it is noted and makes nobody an agent.
+// The prefix says which program's id it is. Each program is one way among
+// others, and none of them is needed.
+var workSessions = []struct{ env, prefix string }{
+	{env: SessionEnv},
+	{env: "NETRUN_SESSION_ID", prefix: "netrun:"},
+}
+
+func workSession(getenv func(string) string) string {
+	for _, source := range workSessions {
+		if session := clean(getenv(source.env)); session != "" {
+			return source.prefix + session
+		}
+	}
+	return ""
 }
 
 // agentSign is a variable an agent sets for the commands it runs.
