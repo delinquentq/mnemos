@@ -18,6 +18,10 @@ type ActionRepository struct {
 
 // Append validates and stores an action. Idempotent on id.
 func (r ActionRepository) Append(ctx context.Context, action domain.Action) error {
+	return insertAction(ctx, r.db, action)
+}
+
+func insertAction(ctx context.Context, db execer, action domain.Action) error {
 	if err := action.Validate(); err != nil {
 		return fmt.Errorf("invalid action: %w", err)
 	}
@@ -29,7 +33,7 @@ func (r ActionRepository) Append(ctx context.Context, action domain.Action) erro
 	if createdAt.IsZero() {
 		createdAt = clock.Now().UTC()
 	}
-	_, err = r.db.ExecContext(ctx, `
+	_, err = db.ExecContext(ctx, `
 INSERT IGNORE INTO actions (id, run_id, kind, subject, actor, at, metadata_json, created_by, created_at)
 VALUES (?, ?, ?, ?, ?, ?, CAST(? AS JSON), ?, ?)`,
 		action.ID,

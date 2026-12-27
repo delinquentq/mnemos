@@ -8,6 +8,32 @@ notable changes.
 
 ## [Unreleased]
 
+### Added
+
+- **How a decision turned out, in one step (#633).** `mnemos decision outcome <id> --result
+  success|failure|partial --notes "..."` replaces three commands, and agents can do it over MCP too:
+  `record_outcome` takes `decisionId`. The same on `POST /v1/decisions/{id}/outcome` and in the Go
+  client. Everything is stored together or not at all. An outcome that is there is replaced only
+  when you ask for it, and stays in the history.
+- **Finished work without an outcome (#633).** `mnemos decision outcome --offer` lists decisions
+  whose linked task was closed or reopened, or whose pull request was merged. It asks GitHub through
+  your own `gh`, only when you start it, writes nothing and leaves the result to you. What it could
+  not read, it names.
+
+### Changed
+
+- **Agents are told that only they can record what you decide in the chat (#633).** The hooks keep
+  remarks from a conversation, never decisions, so a plain "yes" was lost unless the agent recorded
+  it. The session start now says so, and says it again after `/clear` and a compaction. The skill
+  `mnemos-capture` says it too and asks who decided. Run `mnemos init` once after the upgrade: it
+  registers the hook for these cases and installs the new skill.
+
+### Fixed
+
+- **The skill `mnemos-brief` shows your recorded decisions (#633).** It listed remarks of the type
+  "decision" instead. `query_decisions` has a new `limit`, and the API description names every field
+  of a decision, `decided_by` and `references` included.
+
 ## [0.143.0] — 2026-12-27
 
 Deleting now does what it says: a belief can be deleted when a decision names it, `mnemos reset`

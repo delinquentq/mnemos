@@ -30,6 +30,10 @@ func NewActionRepository(db *sql.DB) ActionRepository {
 // Append persists an action. Idempotent on the primary key —
 // double-writing the same action id is a no-op.
 func (r ActionRepository) Append(ctx context.Context, action domain.Action) error {
+	return insertAction(ctx, r.q, action)
+}
+
+func insertAction(ctx context.Context, q *sqlcgen.Queries, action domain.Action) error {
 	if err := action.Validate(); err != nil {
 		return fmt.Errorf("invalid action: %w", err)
 	}
@@ -41,7 +45,7 @@ func (r ActionRepository) Append(ctx context.Context, action domain.Action) erro
 	if createdAt.IsZero() {
 		createdAt = clock.Now().UTC()
 	}
-	return r.q.CreateAction(ctx, sqlcgen.CreateActionParams{
+	return q.CreateAction(ctx, sqlcgen.CreateActionParams{
 		ID:           action.ID,
 		RunID:        action.RunID,
 		Kind:         string(action.Kind),

@@ -37,7 +37,16 @@ func (r EntityRelationshipRepository) Upsert(ctx context.Context, edges []domain
 		return fmt.Errorf("begin entity_relationships tx: %w", err)
 	}
 	defer rollbackTx(tx)
-	q := r.q.WithTx(tx)
+	if err := insertEntityRelationships(ctx, r.q.WithTx(tx), edges); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit entity_relationships tx: %w", err)
+	}
+	return nil
+}
+
+func insertEntityRelationships(ctx context.Context, q *sqlcgen.Queries, edges []domain.EntityRelationship) error {
 	for _, e := range edges {
 		if err := e.Validate(); err != nil {
 			return fmt.Errorf("invalid entity_relationship: %w", err)
@@ -58,9 +67,6 @@ func (r EntityRelationshipRepository) Upsert(ctx context.Context, edges []domain
 		}); err != nil {
 			return fmt.Errorf("insert entity_relationship %s: %w", e.ID, err)
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit entity_relationships tx: %w", err)
 	}
 	return nil
 }

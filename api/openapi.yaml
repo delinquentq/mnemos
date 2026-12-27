@@ -1064,6 +1064,21 @@ paths:
                 alternatives: { type: array, items: { type: string } }
                 outcome_id: { type: string }
                 chosen_at: { type: string, description: "RFC 3339 or YYYY-MM-DD; defaults to now." }
+                decided_by: { type: string, description: "Who made the decision: person:<name> or agent:<name>. Give it only when you know; without it the decision reads unknown." }
+                service: { type: string, description: "Service the decision applies to." }
+                env: { type: string, description: "Environment the decision applies to." }
+                team: { type: string, description: "Team the decision applies to." }
+                references:
+                  type: array
+                  items: { type: string }
+                  description: "What the decision belongs to, each as kind=ref: task=owner/repo#1, pull_request=owner/repo#2, commit=owner/repo@<full SHA>, adr=owner/repo:path."
+                expectation:
+                  type: object
+                  description: "The outcome the decision is expected to produce. It rests on beliefs, so at least one is required."
+                  properties:
+                    predicted: { type: number, format: double }
+                    tolerance: { type: number, format: double }
+                    horizon: { type: string }
       responses:
         "201":
           description: The recorded decision
@@ -1077,6 +1092,54 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/decisions/{id}/outcome:
+    post:
+      summary: Record how a decision turned out
+      description: |
+        In one step: the action, its outcome and the link to the decision are
+        stored together or not at all. A success strengthens the beliefs under
+        the decision and a failure weakens them, so record only what was seen.
+        Requires the `claims:write` scope; a token limited to runs is refused.
+      tags: [cognitive]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              properties:
+                result: { type: string, enum: [success, failure, partial] }
+                notes: { type: string, description: "What was seen." }
+                metrics: { type: object, additionalProperties: { type: number, format: double } }
+                observed_at: { type: string, description: "RFC 3339 or YYYY-MM-DD; defaults to now." }
+                source: { type: string, description: "Who reports it; defaults to push." }
+                replace: { type: boolean, description: "Replace the outcome that is there. The earlier one stays in the history." }
+      responses:
+        "200":
+          description: The decision with its outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Decision" }
+        "400":
+          description: Invalid body, result or date
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Decision not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The decision already has an outcome and replace is not set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/decisions/{id}:
     get:
       summary: Get one decision
@@ -2328,7 +2391,37 @@ components:
             observed: { type: number, format: double, description: "The value that arrived, absent before that." }
             overdue: { type: boolean }
           required: [predicted, tolerance, overdue]
+        decided_by: { type: string, description: "Who made the decision, as its recorder states it: person:<name>, agent:<name> or unknown." }
+        decided_by_stated_by: { $ref: "#/components/schemas/DecisionWriter" }
+        recorded_by: { $ref: "#/components/schemas/DecisionWriter" }
+        recorded_at: { type: string, format: date-time }
+        outcome_by: { $ref: "#/components/schemas/DecisionWriter" }
+        outcome_at: { type: string, format: date-time }
+        versions: { type: integer, description: "How many states the decision has had, this one included." }
+        service: { type: string }
+        env: { type: string }
+        team: { type: string }
+        references:
+          type: array
+          description: The work the decision belongs to.
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [task, pull_request, commit, adr] }
+              ref: { type: string }
+              origin: { type: string, enum: [given, suggested], description: "suggested: found in the text, confirmed by nobody" }
+              by: { $ref: "#/components/schemas/DecisionWriter" }
+              at: { type: string, format: date-time }
+            required: [kind, ref, origin, by]
       required: [id, statement]
+    DecisionWriter:
+      type: object
+      properties:
+        kind: { type: string, enum: [person, agent, configured_user, unknown] }
+        id: { type: string }
+        session: { type: string }
+        for_user: { type: string, description: "The user whose token or setting an agent used." }
+      required: [kind]
     RecallResult:
       type: object
       properties:

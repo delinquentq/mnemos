@@ -526,7 +526,7 @@ mnemos init
 - registers the `mnemos mcp` stdio server with Claude Code (user scope — all projects),
 - installs three hooks into `~/.claude/settings.json` so memory is automatic:
   - **recall** (`UserPromptSubmit`) — injects claims relevant to your prompt before Claude answers,
-  - **brief** (`SessionStart`) — injects a one-line brain summary at session start,
+  - **brief** (`SessionStart`) — injects a short brain summary at session start and reminds the agent to record what you decide in the chat (after `/clear` and a compaction only the reminder),
   - **capture** (`SessionEnd`) — distills the finished session into the brain.
 - installs two **skills** into `~/.claude/skills/` so the same two jobs can also be run on demand:
   - **`/mnemos-brief`** — the deep version of the brief hook: totals, what the brain knows about your current work, open contradictions, recent decisions.

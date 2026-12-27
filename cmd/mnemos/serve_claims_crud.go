@@ -273,6 +273,7 @@ func recordDecisionHandler(mem mnemos.Memory, w http.ResponseWriter, r *http.Req
 // makeDecisionSubresourceHandler serves GET /v1/decisions/{id},
 // GET /v1/decisions/{id}/history (ADR 0052),
 // POST and DELETE /v1/decisions/{id}/references (ADR 0051) and
+// POST /v1/decisions/{id}/outcome and
 // POST /v1/decisions/{id}/observation (ADR 0049).
 func makeDecisionSubresourceHandler(mem mnemos.Memory, gw *govwrite.Writer) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -280,6 +281,8 @@ func makeDecisionSubresourceHandler(mem mnemos.Memory, gw *govwrite.Writer) http
 			switch {
 			case parts[0] != "" && parts[1] == "observation":
 				makeDecisionObservationHandler(gw, parts[0])(w, r)
+			case parts[0] != "" && parts[1] == "outcome":
+				makeDecisionOutcomeHandler(mem, gw, parts[0])(w, r)
 			case parts[0] != "" && parts[1] == "references":
 				decisionReferencesHandler(scopedMem(r.Context(), mem), parts[0], w, r)
 			case parts[0] != "" && parts[1] == "history":

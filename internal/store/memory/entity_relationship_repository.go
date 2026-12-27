@@ -24,6 +24,10 @@ type entityRelKey struct {
 func (r EntityRelationshipRepository) Upsert(_ context.Context, edges []domain.EntityRelationship) error {
 	r.state.mu.Lock()
 	defer r.state.mu.Unlock()
+	return r.upsertLocked(edges)
+}
+
+func (r EntityRelationshipRepository) upsertLocked(edges []domain.EntityRelationship) error {
 	for _, e := range edges {
 		if err := e.Validate(); err != nil {
 			return fmt.Errorf("invalid entity_relationship: %w", err)

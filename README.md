@@ -303,6 +303,8 @@ Record real operational changes and their observed results so the synthesis laye
 | `mnemos decision history <id>` | Every version of a decision, oldest first, with who made each change and when |
 | `mnemos decision delete <id> [--yes]` | Delete a decision with all its versions |
 | `mnemos decision observe <decision-id> <number>` | Record the value that arrived for a decision's expected outcome |
+| `mnemos decision outcome <decision-id> --result <success\|failure\|partial> [--notes "..."] [--observed-at <date>] [--replace]` | Record how a decision turned out, in one step. An outcome that is there is replaced only with `--replace`, and stays in the history |
+| `mnemos decision outcome --offer` | List decisions without an outcome whose task was closed or reopened, or whose pull request was merged. It asks GitHub through your own `gh`, writes nothing and leaves the result to you |
 | `mnemos decision attach-outcome <decision-id> <outcome-id>` | Wire an outcome onto a previously recorded decision |
 
 **Who is behind a decision.** Mnemos keeps two things apart:

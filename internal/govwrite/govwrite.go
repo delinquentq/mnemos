@@ -77,6 +77,7 @@ const (
 	actionRecallExposures    = "write_recall_exposures"
 	actionWriteArtifacts     = "write_artifacts"
 	actionAttachOutcome      = "attach_outcome"
+	actionDecisionOutcome    = "record_decision_outcome"
 	actionResolveIncident    = "resolve_incident"
 
 	// Claim-lifecycle mutations. These bump status_history, freshness,
@@ -153,6 +154,8 @@ func actions() []kernel.Action {
 			Description: "Delete a decision with its versions and everything that names it."},
 		{Name: actionLinkDecision, Effect: axidomain.EffectWriteLocal, Idempotent: true,
 			Description: "Link a decision to the work it belongs to."},
+		{Name: actionDecisionOutcome, Effect: axidomain.EffectWriteLocal, Idempotent: false,
+			Description: "Record how a decision turned out, with its action, in one step."},
 		{Name: actionUnlinkDecision, Effect: axidomain.EffectWriteLocal, Idempotent: true,
 			Description: "Take a link away; the history keeps it."},
 		{Name: actionWritePlaybook, Effect: axidomain.EffectWriteLocal, Idempotent: true,
@@ -230,6 +233,7 @@ func executors(conn *store.Conn) map[string]axidomain.ActionExecutor {
 		kernel.ExecutorRef(actionRecallExposures):       recallExposuresExecutor{conn: conn},
 		kernel.ExecutorRef(actionWriteArtifacts):        artifactsExecutor{conn: conn},
 		kernel.ExecutorRef(actionAttachOutcome):         attachOutcomeExecutor{conn: conn},
+		kernel.ExecutorRef(actionDecisionOutcome):       decisionOutcomeExecutor{conn: conn},
 		kernel.ExecutorRef(actionResolveIncident):       resolveIncidentExecutor{conn: conn},
 		kernel.ExecutorRef(actionMarkVerified):          markVerifiedExecutor{conn: conn},
 		kernel.ExecutorRef(actionSetValidity):           setValidityExecutor{conn: conn},

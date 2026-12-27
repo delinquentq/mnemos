@@ -549,8 +549,10 @@ const leadWithContradictionsAt = 25
 
 // hookBrief (SessionStart) injects a short brain summary at session start.
 func hookBrief(ev hookEvent) {
-	// Skip on /clear and compaction resumes to avoid re-injecting every time.
+	// The counts are not repeated after /clear and compaction. The reminder is:
+	// the agent has just lost the one it was given at the start.
 	if ev.Source == "clear" || ev.Source == "compact" {
+		emitContext("SessionStart", decisionReminder)
 		return
 	}
 	// Collect a health data point at most once a day, detached so this
@@ -624,6 +626,12 @@ func briefCounts(ctx context.Context) (kbmetrics.BriefCounts, error) {
 	return kbmetrics.Brief(ctx, conn)
 }
 
+// decisionReminder tells an agent what the capture hooks cannot do for it:
+// they keep remarks from the conversation, never decisions (#633). The skill
+// mnemos-capture says the same.
+const decisionReminder = "If the user decides something in the chat, even with a plain yes, record it with record_decision: " +
+	"what was chosen, against what, and who decided. Nothing else records it."
+
 // renderBrief formats the session-start brain summary. repoClaims > 0 adds a
 // note that this repo has its own scoped overlay. Under the surface-dissonance
 // precedence policy (ADR 0011 Phase C) it also warns that global/workspace
@@ -641,7 +649,8 @@ func renderBrief(claims, runs, contradictions, repoClaims int64, policy query.Pr
 	if repoClaims > 0 && policy == query.PrecedenceSurfaceDissonance {
 		b.WriteString("⚠ Precedence is surface-dissonance: global and this workspace may disagree — such conflicts are flagged at recall; verify before acting.\n")
 	}
-	b.WriteString("Use query_knowledge before answering questions about past decisions, and record new decisions/facts with process_text or record_decision.")
+	b.WriteString("Use query_knowledge before answering questions about past decisions. Record new facts with process_text.\n")
+	b.WriteString(decisionReminder)
 	return b.String()
 }
 

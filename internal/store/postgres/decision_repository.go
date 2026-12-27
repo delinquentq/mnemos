@@ -44,12 +44,12 @@ func (r DecisionRepository) Append(ctx context.Context, decision domain.Decision
 // a decision that is not stored) and adds the versions that account for it, in
 // one transaction. Of two writers at once, the second waits for the first, or
 // starts again from what the first one left.
-func (r DecisionRepository) change(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error)) error {
+func (r DecisionRepository) change(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error), also ...func(tx *sql.Tx) error) error {
 	const attempts = 5
 	var err error
 	for range attempts {
 		var again bool
-		if again, err = r.tryChange(ctx, id, kind, by, next); !again {
+		if again, err = r.tryChange(ctx, id, kind, by, next, also); !again {
 			return err
 		}
 	}
@@ -81,7 +81,7 @@ func (r DecisionRepository) lock(ctx context.Context, q decisionQuerier, id stri
 
 // tryChange reports whether another writer may have been faster, so that the
 // change has to start again.
-func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error)) (again bool, err error) {
+func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error), also []func(tx *sql.Tx) error) (again bool, err error) {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, fmt.Errorf("begin decision change: %w", err)
@@ -89,6 +89,11 @@ func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domai
 	defer func() { _ = tx.Rollback() }()
 	if again, err := r.changeIn(ctx, tx, id, kind, by, next); err != nil {
 		return again, err
+	}
+	for _, write := range also {
+		if err := write(tx); err != nil {
+			return false, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return false, fmt.Errorf("commit decision change: %w", err)

@@ -179,8 +179,8 @@ func TestHookSpecsFor(t *testing.T) {
 	if byEvent["UserPromptSubmit"].Sub != "recall" {
 		t.Error("recall should bind UserPromptSubmit")
 	}
-	if byEvent["SessionStart"].Matcher != "startup|resume" {
-		t.Errorf("brief matcher = %q, want startup|resume", byEvent["SessionStart"].Matcher)
+	if byEvent["SessionStart"].Matcher != "startup|resume|clear|compact" {
+		t.Errorf("brief matcher = %q, want startup|resume|clear|compact", byEvent["SessionStart"].Matcher)
 	}
 	if byEvent["SessionEnd"].Sub != "capture" {
 		t.Error("capture should bind SessionEnd")
