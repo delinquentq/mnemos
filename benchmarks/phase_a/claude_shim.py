@@ -4,7 +4,8 @@ tools/memeval extracts beliefs through Mnemos's own `openai-compat` LLM
 client, which needs an HTTP endpoint. This serves POST /v1/chat/completions on
 127.0.0.1 and answers each request with claude_cli.complete, so extraction
 runs on the same isolated headless Claude as the answerer. It binds to the
-loopback interface only and is started and stopped by `run.py ingest`.
+loopback interface only, answers only requests addressed to it there, and is
+started and stopped by `run.py ingest`.
 
 Standard library only.
 """
@@ -22,7 +23,16 @@ from benchmarks.phase_a import claude_cli
 class _Handler(BaseHTTPRequestHandler):
     model = ""
 
+    def _addressed_here(self) -> bool:
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        return self.headers.get("Host") in hosts and (origin is None or origin in {f"http://{h}" for h in hosts})
+
     def do_POST(self):  # noqa: N802 (http.server naming)
+        if not self._addressed_here():
+            self.send_error(403)
+            return
         if not self.path.rstrip("/").endswith("/chat/completions"):
             self.send_error(404)
             return
