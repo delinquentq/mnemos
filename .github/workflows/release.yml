@@ -64,15 +64,15 @@ jobs:
       # Homebrew tap token, so every binary it executes is verified against a
       # hash committed here. The hashes are nox's own published checksums
       # (checksums.txt, whose cosign bundle verifies against
-      # Nox-HQ/nox/.github/workflows/release.yml@refs/tags/v1.63.0), cross-
+      # Nox-HQ/nox/.github/workflows/release.yml@refs/tags/v1.75.2), cross-
       # checked against independently downloaded archives. To bump: download
       # checksums.txt for the new tag, `cosign verify-blob` its bundle, copy the
       # two linux lines here.
       - name: Install nox (sha256-verified)
         env:
-          NOX_VERSION: 1.63.0
-          NOX_SHA256_LINUX_AMD64: 58c4f348675d2d965e6577bb5d040d387eea82e2d0a4baeb288721f1b0d1b453
-          NOX_SHA256_LINUX_ARM64: af6a4d6eb95dd0bb33f10fceac65470e0b25eea873da4b5f2bb59c5cb171527d
+          NOX_VERSION: 1.75.2
+          NOX_SHA256_LINUX_AMD64: b36355d94e7d898280844f66b6987a5c1317b9f4d8c3db5fc806aaf0653955cf
+          NOX_SHA256_LINUX_ARM64: 05c8a453ec178abf2ee2ab46cf1f1572805c2ac5bec36a0c1d2ca7273c3e70d8
         run: |
           set -euo pipefail
           # No "already on PATH" shortcut: a pre-installed nox is unverified.

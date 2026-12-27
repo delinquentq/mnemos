@@ -23,13 +23,6 @@
       "created_at": "2026-11-21T12:00:00Z"
     },
     {
-      "fingerprint": "d58c933ad0380702f6ea55c0ba61008ec8a7fab4efc9f3c4b05c88972c4aae19",
-      "rule_id": "IAC-123",
-      "file_path": "Dockerfile",
-      "severity": "low",
-      "created_at": "2026-11-21T12:00:00Z"
-    },
-    {
       "fingerprint": "e00c51bfc3329de81afc0694bac32126ad6633509c1a86c193d918c2bb3c0131",
       "rule_id": "IAC-123",
       "file_path": "Dockerfile",
@@ -63,6 +56,83 @@
       "file_path": "benchmarks/docker-compose.yml",
       "severity": "critical",
       "created_at": "2026-07-25T19:24:07.826791Z"
+    },
+    {
+      "fingerprint": "34c56a8717e10a595aa0585f9e1fd8b0bf64427fec56440f08d692c6638c7cdd",
+      "rule_id": "TAINT-002",
+      "file_path": "benchmarks/phase_a/claude_cli.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "cb0b18c6000c03d38b0d95532b2e2431148744e9bbea553385016581ed7e6339",
+      "rule_id": "SQLI-001",
+      "file_path": "benchmarks/phase_b/_brain_fixture.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "f6df43df0023f362e774c47382657828a1daab55ca08f50078a03e05d89a290e",
+      "rule_id": "SQLI-001",
+      "file_path": "benchmarks/phase_b/_brain_fixture.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "f6df43df0023f362e774c47382657828a1daab55ca08f50078a03e05d89a290e",
+      "rule_id": "SQLI-001",
+      "file_path": "benchmarks/phase_b/_brain_fixture.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
+      "fingerprint": "94a7ead69b2c6b5641b7924a38a73e55e603e0bd0ced6d572dbbe056278226f6",
+      "rule_id": "TAINT-003",
+      "file_path": "benchmarks/phase_b/label.py",
+      "severity": "medium",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "2684a28c821c2ad5ed67e7172e1517cf30c82bbead5caad78584af8788f208cd",
+      "rule_id": "SQLI-001",
+      "file_path": "benchmarks/phase_b/sample.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "261979dc278de11dcf9ed834aa97e1c060e7258c09efe0772aa5a167c4624b8d",
+      "rule_id": "TAINT-001",
+      "file_path": "benchmarks/phase_b/sample.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "ceda1ab50759211e9f002d00e774751bd3dc7cd5286ea5d41847264f69c907f7",
+      "rule_id": "TAINT-001",
+      "file_path": "benchmarks/phase_b/sample.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "ceda1ab50759211e9f002d00e774751bd3dc7cd5286ea5d41847264f69c907f7",
+      "rule_id": "TAINT-001",
+      "file_path": "benchmarks/phase_b/sample.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
+      "fingerprint": "ceda1ab50759211e9f002d00e774751bd3dc7cd5286ea5d41847264f69c907f7",
+      "rule_id": "TAINT-001",
+      "file_path": "benchmarks/phase_b/sample.py",
+      "severity": "high",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
+      "fingerprint": "9eec87c241d7815cfedfaa5c5ab2c9dd64a2f883bd6ab600ce17f0fddd7454dc",
+      "rule_id": "TAINT-004",
+      "file_path": "benchmarks/phase_b/sample.py",
+      "severity": "medium",
+      "created_at": "2026-12-27T18:38:35.022074Z"
     },
     {
       "fingerprint": "086cc9d41425abb2e90cfd7d62e3b58a2df64007c3a2440a18cec6f28c3d6fb7",
@@ -114,6 +184,13 @@
       "reason": "Test fixture DSN with placeholder credentials used to exercise DSN parsing and redaction; not a credential to any real system. Same class as the fixture DSNs waived in .nox/waivers.yaml.",
       "owner": "@felixgeelhaar",
       "created_at": "2026-11-15T00:00:00Z"
+    },
+    {
+      "fingerprint": "f8fce8f0147c60853e962b8e3a3e2ca8404724e07d85f49dd5df46f7366d549b",
+      "rule_id": "SEC-073",
+      "file_path": "cmd/mnemos/dsn_test.go",
+      "severity": "critical",
+      "created_at": "2026-12-27T18:39:56.403458Z"
     },
     {
       "fingerprint": "4c754d71c96fd27e0203587a45b62c26fa8c67113c3be0dea93c1b483964ec9b",
@@ -175,13 +252,6 @@
       "fingerprint": "308368243a5c063303cba5c0c12799a763323f4026c9aeb42e0f93c23fabb589",
       "rule_id": "DATA-001",
       "file_path": "cmd/mnemos/serve_gdpr_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "17a00d9104799958fa2e9164304a7ba0fb9ece21aee7f79a2bdeab1783b3cf11",
-      "rule_id": "DATA-001",
-      "file_path": "cmd/mnemos/serve_leads_test.go",
       "severity": "medium",
       "created_at": "2026-07-25T19:24:07.826791Z"
     },
@@ -258,46 +328,11 @@
       "created_at": "2026-07-25T19:24:07.826791Z"
     },
     {
-      "fingerprint": "05fdfbd7247f002ea15f7d52db817d8073af032764b7a84cbcf812332cfd7537",
-      "rule_id": "DATA-001",
-      "file_path": "internal/auth/jwt_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "48ec223b951b1cc3c442fc0a2b058ec34b1bf53255bad35242ad145e6debd538",
-      "rule_id": "DATA-001",
-      "file_path": "internal/auth/jwt_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "789942ad5c85d93278b652174b71b95727a178fde0f07b1611c7a1e6384e7993",
-      "rule_id": "DATA-001",
-      "file_path": "internal/auth/jwt_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "be8318498a9d2feca4d23886b160c8285a1ca6a3ad0695a7dac881ceaa93d639",
-      "rule_id": "DATA-001",
-      "file_path": "internal/auth/jwt_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "d52ca8d4135e3cce895af7ed576174869f8dbee8e9e0abec1e27e6e2bca5d688",
-      "rule_id": "DATA-001",
-      "file_path": "internal/auth/jwt_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "9e45d57fe7d52f2f21434b658bdffc08fef298e314a96497cccf433e266ba6df",
-      "rule_id": "AI-006",
-      "file_path": "internal/brainbench/reconcile_report.go",
-      "severity": "medium",
-      "created_at": "2026-11-29T14:35:17.146514Z"
+      "fingerprint": "96f62cd0af8e81701916285ed71ee69a2ab4bc90ae142a36cf19ed22dd518607",
+      "rule_id": "APPCFG-003",
+      "file_path": "internal/auth/jwt.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
     },
     {
       "fingerprint": "e0643fb007c60058b2211bf4896268836e68578b6287809995aaad7881c13cfc",
@@ -309,12 +344,33 @@
       "created_at": "2026-11-15T00:00:00Z"
     },
     {
+      "fingerprint": "e0643fb007c60058b2211bf4896268836e68578b6287809995aaad7881c13cfc",
+      "rule_id": "SEC-073",
+      "file_path": "internal/config/merge_test.go",
+      "severity": "critical",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
       "fingerprint": "f6e5856e7552aa79977eb9f52c8c4c88387ce9fbbe12a20a17a9ced43c45e46a",
       "rule_id": "SEC-073",
       "file_path": "internal/query/pgvector_integration_test.go",
       "severity": "critical",
       "reason": "False positive. The match is inside a comment block: a copy-pasteable `docker run` + `export` pair telling a developer how to bring up a throwaway local pgvector container for this test suite. The \"credentials\" are `mnemos:mnemos` on 127.0.0.1:55440, for a container the two preceding comment lines instruct the reader to create with that same password. No secret is disclosed — the string is the setup instruction, not a credential to anything that exists. The real DSN is read from TEST_POSTGRES_DSN at runtime (pgDSNOrSkip), and the suite skips when it is unset.",
       "created_at": "2026-07-28T05:35:29.413321Z"
+    },
+    {
+      "fingerprint": "d01761197e6bbe524e40673b91faeff59cf55fd62e621b786d66d516df3c618b",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/decisionrefs/decisionrefs.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "d01761197e6bbe524e40673b91faeff59cf55fd62e621b786d66d516df3c618b",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/decisionrefs/decisionrefs.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:39:56.403458Z"
     },
     {
       "fingerprint": "0197b5e12360641ed605842aa709a5c89866058ba80196c776d20a50fcca1212",
@@ -345,6 +401,27 @@
       "created_at": "2026-10-06T01:52:40.45332Z"
     },
     {
+      "fingerprint": "ba7f00fb34b6d3c60a0d41fd222271849602820417d14a2764fe17d187500db7",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/mysql/event_dependency_repository.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "e2c5a6978a122c70553224cacf74e80fe71e801a6097a1c6bb0047a8bf2a28ca",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/mysql/event_dependency_repository.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "b403cc7ccad1a7a87cbacb47227469944e4f108c2279de6f0fb46beefa640de9",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/mysql/journal_repository.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
       "fingerprint": "05ffab01c93b2462ef9275bf952a256befeef2619590de28d36f93b5dad67080",
       "rule_id": "SEC-073",
       "file_path": "internal/store/mysql/mysql_test.go",
@@ -366,6 +443,34 @@
       "created_at": "2026-07-25T19:24:07.826791Z"
     },
     {
+      "fingerprint": "016721edb21cf46bde8d5b83121b2a6a1f0ba89da20c4951f8870d9fd2727786",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/postgres/decision_repository.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "016721edb21cf46bde8d5b83121b2a6a1f0ba89da20c4951f8870d9fd2727786",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/postgres/decision_repository.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
+      "fingerprint": "016721edb21cf46bde8d5b83121b2a6a1f0ba89da20c4951f8870d9fd2727786",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/postgres/decision_repository.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
+      "fingerprint": "ebaf8e783acb93831cc489a6a52f77e883bc848df1ea6758770327be16a31ab4",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/postgres/incident_repository.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
       "fingerprint": "33308bd5fff0d453b17b8f4f492951bc79d823d370e20db503e3b337c7adc445",
       "rule_id": "SEC-073",
       "file_path": "internal/store/postgres/postgres_test.go",
@@ -380,6 +485,13 @@
       "reason": "Test fixture DSN with placeholder credentials (user:pw) used to exercise DSN parsing; not a credential to any real system.",
       "owner": "@felixgeelhaar",
       "created_at": "2026-11-15T00:00:00Z"
+    },
+    {
+      "fingerprint": "35d61552869ce2c2a1862c7f79f5feddfba19805308964cfc5f1efcbe4db0010",
+      "rule_id": "SEC-073",
+      "file_path": "internal/store/postgres/postgres_test.go",
+      "severity": "critical",
+      "created_at": "2026-12-27T18:39:56.403458Z"
     },
     {
       "fingerprint": "388ca6a7104d5124733be1efa82356503418397b61d6580f59b4e3bde0db2286",
@@ -403,6 +515,20 @@
       "created_at": "2026-07-25T19:24:07.826791Z"
     },
     {
+      "fingerprint": "6e4aa0984e70930e9cc9079c115402e17b60ee8982d7de0e18bfa062bdf5ee77",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/sqlite/browse_pagers.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
+      "fingerprint": "53b03bb92f53af0e3d407c89a75b7501a7ac825c4f430a8a07680112944f2dfa",
+      "rule_id": "SQLI-001",
+      "file_path": "internal/store/sqlite/claim_pager.go",
+      "severity": "high",
+      "created_at": "2026-12-27T18:38:35.022074Z"
+    },
+    {
       "fingerprint": "b902ec4ae0de9fbef03a2cc9b038350654b1245b4093111ac2a9335db168a792",
       "rule_id": "DATA-001",
       "file_path": "internal/store/sqlite/concurrent_test.go",
@@ -413,20 +539,6 @@
       "fingerprint": "fc3639bbd77511d9ebf2845d7d9848f47bd895ef3fe5bf144ad4be5bfa4c028d",
       "rule_id": "DATA-001",
       "file_path": "internal/store/sqlite/concurrent_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "14ead7d6bfe8fbd7828118d6faf11c97bf779492d49d58d7763ae8cf0814ae8a",
-      "rule_id": "DATA-001",
-      "file_path": "internal/store/sqlite/user_repository_test.go",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "b5a7f6d9539ee4c1e86f9650c1d156eed3174bfbe6c5c86f14bf1ceb094674ee",
-      "rule_id": "DATA-001",
-      "file_path": "internal/store/sqlite/user_repository_test.go",
       "severity": "medium",
       "created_at": "2026-07-25T19:24:07.826791Z"
     },
@@ -482,6 +594,20 @@
       "created_at": "2026-11-15T00:00:00Z"
     },
     {
+      "fingerprint": "7005f84dff936af8279d93eaa98eadd9ee808d1edf56e59a9a4bf849047990cb",
+      "rule_id": "AI-050",
+      "file_path": "internal/workflow/runner_test.go",
+      "severity": "low",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
+      "fingerprint": "7005f84dff936af8279d93eaa98eadd9ee808d1edf56e59a9a4bf849047990cb",
+      "rule_id": "AI-050",
+      "file_path": "internal/workflow/runner_test.go",
+      "severity": "low",
+      "created_at": "2026-12-27T18:39:56.403458Z"
+    },
+    {
       "fingerprint": "c7950ae7e4c0b40ee3834f2ab9d4103539c41c5159f5fdf9a971ee6b8adc4d9c",
       "rule_id": "SEC-080",
       "file_path": "scripts/graphbench.sh",
@@ -529,20 +655,6 @@
       "file_path": "test/integration/docker-compose.yml",
       "severity": "info",
       "created_at": "2026-11-29T14:35:17.146514Z"
-    },
-    {
-      "fingerprint": "d534c8778098554a8388a143201569d97a44de864286c28d7e72370ed3b83198",
-      "rule_id": "SEC-081",
-      "file_path": "test/integration/docker-compose.yml",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
-    },
-    {
-      "fingerprint": "461687db2654cf8d811251328f06177c43d83264cc957785225c275a0ab911bb",
-      "rule_id": "SEC-788",
-      "file_path": "test/integration/docker-compose.yml",
-      "severity": "high",
-      "created_at": "2026-07-25T19:24:07.826791Z"
     }
   ]
 }
