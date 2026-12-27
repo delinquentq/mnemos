@@ -8,6 +8,7 @@ to hit a live service.
 
 ```sh
 export MNEMOS_JWT_SECRET=$(openssl rand -hex 32)   # the service and the tests share it
+export MNEMOS_IMAGE=ghcr.io/klarlabs-studio/mnemos:<release>   # or a local build
 docker compose -f test/integration/docker-compose.yml up -d
 go test -tags=integration ./test/integration/...
 docker compose -f test/integration/docker-compose.yml down -v
@@ -23,8 +24,9 @@ hosted instance without code changes:
 
 ## Image overrides
 
-Compose pulls the released images from GHCR by default. Override
-when iterating on a local build:
+`MNEMOS_IMAGE` has no default, so the stack never tests an old version
+unnoticed; the weekly run takes the newest release. To test local builds of
+both:
 
 ```sh
 CHRONOS_IMAGE=ghcr.io/felixgeelhaar/chronos:dev \

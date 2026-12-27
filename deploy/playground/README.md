@@ -19,11 +19,20 @@ self-host their own.
 
 ## Deploy
 
+Write the two settings to a file next to the compose file. The daily restart
+below needs them as well, and cron does not see what a shell exported.
+
 ```bash
-export MNEMOS_JWT_SECRET=$(openssl rand -hex 32)
-export MNEMOS_TAG=<release>   # from https://github.com/klarlabs-studio/mnemos/releases
+umask 077
+cat > deploy/playground/.env <<EOF
+MNEMOS_JWT_SECRET=$(openssl rand -hex 32)
+MNEMOS_TAG=<release>
+EOF
 docker compose -f deploy/playground/docker-compose.yml up -d
 ```
+
+`<release>` is the number of a
+[release](https://github.com/klarlabs-studio/mnemos/releases), without the `v`.
 
 Then point DNS / your reverse proxy at the host. nginx listens on
 `:8080`. Caddy or Cloudflare handles TLS.

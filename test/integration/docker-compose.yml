@@ -13,9 +13,9 @@
 # into per-service named volumes so a `docker compose down -v` returns
 # the stack to a known-empty state.
 #
-# Image pull strategy: by default both services come from GHCR
-# (released images). Set CHRONOS_IMAGE / MNEMOS_IMAGE in the
-# environment to point at a local build when developing.
+# MNEMOS_IMAGE names the Mnemos to test: a release from GHCR or a local build.
+# There is no default, because it would grow old unnoticed. CI takes the newest
+# release. chronos comes from GHCR unless CHRONOS_IMAGE is set.
 
 version: "3.9"
 
@@ -42,7 +42,7 @@ services:
     # from the runner host instead.
 
   mnemos:
-    image: ${MNEMOS_IMAGE:-ghcr.io/klarlabs-studio/mnemos:0.132.1}
+    image: ${MNEMOS_IMAGE:?set MNEMOS_IMAGE to the image to test, see test/integration/README.md}
     mem_limit: 512m
     cpus: 1.0
     container_name: mnemos-integration

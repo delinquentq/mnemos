@@ -36,7 +36,7 @@ func TestNoSigningKeyIsWrittenDown(t *testing.T) {
 // A default version is never moved along, so it ends up starting an old
 // Mnemos without saying so.
 func TestComposeFilesNameNoDefaultVersion(t *testing.T) {
-	def := regexp.MustCompile(`\$\{MNEMOS_TAG:-[^}]*\}`)
+	def := regexp.MustCompile(`mnemos:\d[^\s"}]*|\$\{MNEMOS_(TAG|IMAGE):-[^}]*\}`)
 	for _, name := range composeFiles {
 		if m := def.FindString(readRepoFile(t, name)); m != "" {
 			t.Errorf("%s starts an old version by default: %s", name, m)

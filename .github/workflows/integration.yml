@@ -45,6 +45,15 @@ jobs:
           echo "::add-mask::$key"
           echo "MNEMOS_JWT_SECRET=$key" >> "$GITHUB_ENV"
 
+      - name: Take the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          test -n "$tag"
+          echo "testing $tag"
+          echo "MNEMOS_IMAGE=ghcr.io/klarlabs-studio/mnemos:${tag#v}" >> "$GITHUB_ENV"
+
       - name: Boot stack
         # chronos + mnemos images are distroless (no shell, no wget),
         # so docker compose's container-level healthchecks can't run.
