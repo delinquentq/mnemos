@@ -120,7 +120,7 @@ Designed to be dropped directly into an agent's system prompt. Layout is fixed s
 | `record_decision` | persist an agent decision with belief ids + alternatives |
 | `get_decision` / `decision_history` | one decision with who is behind it / every version of it |
 | `link_decision` / `unlink_decision` | link a decision to its task, pull request, commit or ADR / take a link away |
-| `record_action` / `record_outcome` | log operational changes + their results |
+| `record_action` / `record_outcome` | log operational changes + their results; `record_outcome` with `decisionId` records how a decision turned out |
 | `synthesize_schemas` / `synthesize_reflexes` | derive higher-order patterns |
 | `query_schemas` / `query_reflex` | read back the derived schemas / reflexes |
 | `list_beliefs` / `list_decisions` / `list_dissonances` | browse without a question; `list_decisions` lists remarks, not recorded decisions |

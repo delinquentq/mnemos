@@ -82,6 +82,7 @@ func TestOpenAPI_NamesEveryDecisionField(t *testing.T) {
 		spec schema
 	}{
 		"reading":   {reflect.TypeFor[decisionDTO](), doc.Components.Schemas["Decision"]},
+		"judging":   {reflect.TypeFor[decisionOutcomeRequest](), doc.Paths["/v1/decisions/{id}/outcome"].Post.RequestBody.Content["application/json"].Schema},
 		"recording": {reflect.TypeFor[recordDecisionRequest](), doc.Paths["/v1/decisions"].Post.RequestBody.Content["application/json"].Schema},
 	} {
 		for _, field := range jsonFieldNames(c.typ) {

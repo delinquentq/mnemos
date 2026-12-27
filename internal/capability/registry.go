@@ -605,6 +605,15 @@ var Registry = []Capability{
 		Notes: "Reads the versions as the store keeps them (ADR 0052). A state written by a later mnemos in a form this one cannot read is listed with its author and time, without its content. Deleting a decision is a command only (mnemos decision delete, which asks first), on no transport: an agent must not remove its own traces with a tool made for people (ADR 0052, section 8).",
 	},
 	{
+		ID: "decision.outcome", Effect: Write,
+		Summary: "Record how a decision turned out, in one step",
+		On: map[Transport]Binding{
+			Go: No("the library records actions and outcomes (RecordActionOutcome); one step for a decision is not in it yet"), REST: Has("POST /v1/decisions/{id}/outcome"), GRPC: No("not there yet; AppendOutcomes stores the outcome of an action"),
+			MCP: Has("record_outcome"), MCPLite: No(notLite), HTTPLite: No(notLite), Client: Has("RecordDecisionOutcome"),
+		},
+		Notes: "The action, its outcome, their relationships and the link to the decision are written together or not at all, through govwrite. An outcome that is there is refused unless replace is set; the earlier one stays in the versions and what it said about beliefs is removed. A token limited to runs may not. MCP uses record_outcome with decisionId instead of actionId. Finished work without an outcome is offered by a command only (mnemos decision outcome --offer): it reads GitHub through the person's own gh (ADR 0051, section 2).",
+	},
+	{
 		ID: "decision.link", Effect: Write,
 		Summary: "Link a decision to the task, pull request, commit or ADR it belongs to",
 		On: map[Transport]Binding{

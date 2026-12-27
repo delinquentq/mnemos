@@ -15,7 +15,7 @@ Every operation Mnemos exposes, and how each transport provides it. A cell is ei
 | http-lite | the root `http` package, a core subset |
 | client | `go.klarlabs.de/mnemos/client` |
 
-85 capabilities, 0 acknowledged gaps.
+86 capabilities, 0 acknowledged gaps.
 
 | Capability | Effect | go | rest | grpc | mcp | mcp-lite | http-lite | client |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -85,6 +85,7 @@ Every operation Mnemos exposes, and how each transport provides it. A cell is ei
 | [`decision.record`](#decisionrecord) | write | ✓ | ✓ | ✓ | ✓ | — | — | ✓ |
 | [`decision.get`](#decisionget) | read | ✓ | ✓ | ✓ | ✓ | — | — | ✓ |
 | [`decision.history`](#decisionhistory) | read | ✓ | ✓ | ✓ | ✓ | — | — | ✓ |
+| [`decision.outcome`](#decisionoutcome) | write | — | ✓ | — | ✓ | — | — | ✓ |
 | [`decision.link`](#decisionlink) | write | ✓ | ✓ | ✓ | ✓ | — | — | ✓ |
 | [`decision.unlink`](#decisionunlink) | write | ✓ | ✓ | ✓ | ✓ | — | — | ✓ |
 | [`decision.list`](#decisionlist) | read | ✓ | ✓ | ✓ | ✓ | — | — | ✓ |
@@ -1088,6 +1089,22 @@ Every state a decision has had, with who made each change and when (read).
 | client | `GetDecisionHistory`, `GetDecisionReferenceHistory` |
 
 > Reads the versions as the store keeps them (ADR 0052). A state written by a later mnemos in a form this one cannot read is listed with its author and time, without its content. Deleting a decision is a command only (mnemos decision delete, which asks first), on no transport: an agent must not remove its own traces with a tool made for people (ADR 0052, section 8).
+
+### decision.outcome
+
+Record how a decision turned out, in one step (write).
+
+| Transport | Binding |
+|---|---|
+| go | _the library records actions and outcomes (RecordActionOutcome); one step for a decision is not in it yet_ |
+| rest | `POST /v1/decisions/{id}/outcome` |
+| grpc | _not there yet; AppendOutcomes stores the outcome of an action_ |
+| mcp | `record_outcome` |
+| mcp-lite | _the lite adapters expose only the core Store port: remember, remember_claim/event, recall, get, scan, timeline_ |
+| http-lite | _the lite adapters expose only the core Store port: remember, remember_claim/event, recall, get, scan, timeline_ |
+| client | `RecordDecisionOutcome` |
+
+> The action, its outcome, their relationships and the link to the decision are written together or not at all, through govwrite. An outcome that is there is refused unless replace is set; the earlier one stays in the versions and what it said about beliefs is removed. A token limited to runs may not. MCP uses record_outcome with decisionId instead of actionId. Finished work without an outcome is offered by a command only (mnemos decision outcome --offer): it reads GitHub through the person's own gh (ADR 0051, section 2).
 
 ### decision.link
 

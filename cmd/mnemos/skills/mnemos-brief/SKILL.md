@@ -67,7 +67,9 @@ Write a compact brief, not a data dump. Target 10–20 lines:
   more trusted. This is the part the user cannot get anywhere else; lead with
   it when the count is non-trivial.
 - **Recent decisions** — what was decided last session and whether an outcome
-  was ever attached.
+  was ever attached. If some have none, mention `mnemos decision outcome
+  --offer`: it lists those whose linked work is finished. Do not run it unasked;
+  it reads GitHub with the user's account.
 - **Suggested next step** — one, concrete, drawn from the above.
 
 State trust scores as the brain reports them. If a claim is stale or contested,

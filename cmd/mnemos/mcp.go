@@ -172,7 +172,9 @@ type mcpRecordActionOutput struct {
 }
 
 type mcpRecordOutcomeInput struct {
-	ActionID   string             `json:"actionId" jsonschema:"required,description=Id of the action this outcome reports on"`
+	ActionID   string             `json:"actionId,omitempty" jsonschema:"description=Id of the action this outcome reports on. Give this or decisionId"`
+	DecisionID string             `json:"decisionId,omitempty" jsonschema:"description=Id of the decision this outcome reports on. Its action is then recorded with it; give no actionId"`
+	Replace    bool               `json:"replace,omitempty" jsonschema:"description=With decisionId: replace the outcome the decision already has. The earlier one stays in its history"`
 	Result     string             `json:"result" jsonschema:"required,description=success | failure | partial | unknown"`
 	Metrics    map[string]float64 `json:"metrics,omitempty" jsonschema:"description=Numeric metric observations (e.g. latency_after_ms, error_rate)"`
 	Notes      string             `json:"notes,omitempty" jsonschema:"description=Free-form human notes about the outcome"`
@@ -184,6 +186,8 @@ type mcpRecordOutcomeOutput struct {
 	ID       string `json:"id"`
 	ActionID string `json:"action_id"`
 	Result   string `json:"result"`
+	// DecisionID is set when the outcome was recorded for a decision.
+	DecisionID string `json:"decision_id,omitempty"`
 }
 
 type mcpQueryLessonsInput struct {
@@ -602,7 +606,7 @@ func handleMCP(args []string) {
 		})
 
 	srv.Tool("record_outcome").
-		Description("Record the observed outcome of a previously recorded Action, including numeric metrics. Idempotent on id.").
+		Description("Record how something turned out: give decisionId for a decision (its action is recorded with it, in one step), or actionId for an action recorded before. For a decision the result is success, failure or partial, and it strengthens or weakens the beliefs it rests on, so record only what was seen.").
 		OutputSchema(mcpRecordOutcomeOutput{}).
 		Handler(func(ctx context.Context, input mcpRecordOutcomeInput) (mcpRecordOutcomeOutput, error) {
 			return mcpRunRecordOutcome(ctx, mcpActorFor(ctx, mcpActor), input)
@@ -2174,6 +2178,15 @@ func mcpRunSynthesize(ctx context.Context, input mcpSynthesizeInput) (mcpSynthes
 }
 
 func mcpRunRecordOutcome(ctx context.Context, actor string, input mcpRecordOutcomeInput) (mcpRecordOutcomeOutput, error) {
+	if (input.ActionID == "") == (input.DecisionID == "") {
+		return mcpRecordOutcomeOutput{}, userInputError(errors.New("give either decisionId or actionId"))
+	}
+	if input.DecisionID != "" {
+		return mcpRecordDecisionOutcome(ctx, actor, input)
+	}
+	if input.Replace {
+		return mcpRecordOutcomeOutput{}, userInputError(errors.New("replace needs a decisionId"))
+	}
 	observed := time.Now().UTC()
 	if strings.TrimSpace(input.ObservedAt) != "" {
 		t, err := parseTimeArg(input.ObservedAt)

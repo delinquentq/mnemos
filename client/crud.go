@@ -144,3 +144,24 @@ func (c *Client) GetDecisionReferenceHistory(ctx context.Context, id string) ([]
 	}
 	return out.References, nil
 }
+
+// DecisionOutcomeRequest says how a decision turned out.
+type DecisionOutcomeRequest struct {
+	Result     string             `json:"result"` // success | failure | partial
+	Notes      string             `json:"notes,omitempty"`
+	Metrics    map[string]float64 `json:"metrics,omitempty"`
+	ObservedAt string             `json:"observed_at,omitempty"` // RFC 3339 or YYYY-MM-DD; defaults to now
+	Source     string             `json:"source,omitempty"`
+	Replace    bool               `json:"replace,omitempty"` // replace an outcome that is already there
+}
+
+// RecordDecisionOutcome records how a decision turned out, in one step, and
+// returns the decision. One that has an outcome is refused unless Replace is
+// set. POST /v1/decisions/{id}/outcome (claims:write).
+func (c *Client) RecordDecisionOutcome(ctx context.Context, id string, req DecisionOutcomeRequest) (*Decision, error) {
+	var out Decision
+	if err := c.do(ctx, http.MethodPost, "/v1/decisions/"+url.PathEscape(id)+"/outcome", req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

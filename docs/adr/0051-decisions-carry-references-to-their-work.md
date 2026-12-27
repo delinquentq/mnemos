@@ -58,6 +58,11 @@ a person starts, through their own `gh`; it is a later step of #633.
 
 References are never sent to a language model or an embedder.
 
+*Clarified on 2026-12-27:* the first such command is `mnemos decision outcome
+--offer`. It asks GitHub, through the person's `gh`, whether the given tasks and
+pull requests of decisions without an outcome were closed, reopened or merged. It
+writes nothing and proposes no result. No hook, server or skill runs it.
+
 ### 3. A given reference and a suggested one are kept apart
 
 `origin` is `given` or `suggested`. `given` means that whoever recorded the

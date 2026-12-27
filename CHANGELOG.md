@@ -8,6 +8,18 @@ notable changes.
 
 ## [Unreleased]
 
+### Added
+
+- **How a decision turned out, in one step (#633).** `mnemos decision outcome <id> --result
+  success|failure|partial --notes "..."` replaces three commands, and agents can do it over MCP too:
+  `record_outcome` takes `decisionId`. The same on `POST /v1/decisions/{id}/outcome` and in the Go
+  client. Everything is stored together or not at all. An outcome that is there is replaced only
+  when you ask for it, and stays in the history.
+- **Finished work without an outcome (#633).** `mnemos decision outcome --offer` lists decisions
+  whose linked task was closed or reopened, or whose pull request was merged. It asks GitHub through
+  your own `gh`, only when you start it, writes nothing and leaves the result to you. What it could
+  not read, it names.
+
 ### Changed
 
 - **Agents are told that only they can record what you decide in the chat (#633).** The hooks keep
