@@ -423,7 +423,7 @@ cmd/mnemos/mcp.go:448 registers which_test_to_trust; no equivalent route in cmd/
 
 ## North Star metric + opt-in activation telemetry
 
-Recall pass-rate (internal/query/engine.go:2006 MinRecallPassRate=0.95) is a quality floor, not an adoption metric. The product cannot answer "is anyone getting value?" — no time-to-first-value, no week-2 query retention, no regenerate-rate aggregation. Pick North Star: "weekly active projects with ≥1 evidence-backed query." Instrument via existing MemoryQualityMetrics (engine.go:1921) plus daily rollup. Ship `mnemos metrics --workspace` view. Add opt-in anonymized telemetry POST to /v1/telemetry (random install_id, weekly_active_runs, queries, recall_pass_rate, regenerate_rate). Default off. Public dashboard at mnemos.dev/health once 10 workspaces opt in.
+Recall pass-rate (internal/query/engine.go:2006 MinRecallPassRate=0.95) is a quality floor, not an adoption metric. The product cannot answer "is anyone getting value?" — no time-to-first-value, no week-2 query retention, no regenerate-rate aggregation. Pick North Star: "weekly active projects with ≥1 evidence-backed query." Instrument via existing MemoryQualityMetrics (engine.go:1921) plus daily rollup. Ship `mnemos metrics --workspace` view. Add opt-in anonymized telemetry POST to /v1/telemetry (random install_id, weekly_active_runs, queries, recall_pass_rate, regenerate_rate). Default off. Public dashboard once 10 workspaces opt in.
 
 ---
 
