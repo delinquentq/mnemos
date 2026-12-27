@@ -66,7 +66,7 @@ waivers:
       replace. No code path reads them.
 
   - id: disposable-local-stacks
-    rules: [SEC-073, IAC-254, SEC-081, SEC-788]
+    rules: [SEC-073]
     paths:
       - scripts/test-integration.sh
       - test/integration/docker-compose.yml
@@ -87,54 +87,33 @@ waivers:
       placeholder passwords of containers nobody starts.
 
   - id: scanner-misreads
-    rules: [SEC-533, SEC-161, SEC-082, AI-006, AGENT-004, IAC-238, IAC-406]
+    rules: [AI-006, AGENT-004, IAC-406]
     paths:
-      - learning_dynamics_test.go
-      - reinforce_test.go
-      - salience_test.go
-      - internal/store/sqlite/db.go
-      - internal/store/sqlite/lesson_hydration_test.go
-      - cmd/mnemos/registry.go
       - cmd/mnemos/admin.go
       - cmd/mnemos/main.go
-      - internal/brainbench/reconcile_report.go
       - CLAUDE.md
-      - data/eval/boundaries.yaml
-      - data/eval/deduplication.yaml
-      - data/eval/edge_cases.yaml
-      - data/eval/robustness.yaml
       - api/openapi.yaml
     owner: "@felixgeelhaar"
     expires: 2027-04-06
     reason: >-
-      False positives, each checked against the source. SEC-533 "IBM Cloud API
-      key" matches long Go test function names. SEC-161 matches SQLite pragma
-      strings ("_pragma=busy_timeout(5000)"). SEC-082 matches the message
-      "auth: bearer token configured", which prints no token. AI-006 matches a
-      y/N confirmation prompt on stdin and printed prompt-version labels (the
-      CLI and the brainbench reconcile report header), not LLM traffic. AGENT-004 matches CLAUDE.md describing where the session
-      hooks send data when a hosted brain is configured. IAC-238/IAC-406 read
-      eval datasets and the OpenAPI spec as Kubernetes manifests.
+      False positives, each checked against the source. AI-006 matches a y/N
+      confirmation prompt on stdin and a printed prompt-version label, not LLM
+      traffic. AGENT-004 matches CLAUDE.md describing where the session hooks
+      send data when a hosted brain is configured. IAC-406 reads the OpenAPI
+      spec as a Kubernetes manifest.
 
   - id: fixture-emails
     rules: [DATA-001]
     paths:
       - cmd/mnemos/actor_test.go
-      - cmd/mnemos/docsync_test.go
-      - cmd/mnemos/dsn_test.go
       - cmd/mnemos/registry_test.go
       - cmd/mnemos/serve_batch4_test.go
       - cmd/mnemos/serve_expectations_test.go
       - cmd/mnemos/serve_feedback_test.go
       - cmd/mnemos/serve_gdpr_test.go
-      - cmd/mnemos/serve_leads_test.go
       - cmd/mnemos/serve_test.go
       - cmd/mnemos/serve_write_test.go
-      - internal/auth/jwt_test.go
       - internal/store/sqlite/concurrent_test.go
-      - internal/store/sqlite/user_repository_test.go
-      - docs/index.html
-      - cmd/mnemos/web/landing.js
     owner: "@felixgeelhaar"
     expires: 2027-04-06
     reason: >-
