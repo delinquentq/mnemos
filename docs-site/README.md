@@ -1,6 +1,6 @@
 # Mnemos docs site
 
-Source for the technical reference docs at [docs.mnemos.dev](https://docs.mnemos.dev/).
+Source for the technical reference docs. They are not published yet; build them locally.
 
 The marketing landing page (https://klarlabs-studio.github.io/mnemos/) lives in
 `/docs/index.html` on `main` — different content, different audience, different

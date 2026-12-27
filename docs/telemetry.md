@@ -53,7 +53,7 @@ agent identities, or any other contents from the underlying store.
 mnemos metrics --workspace
 
 # 2. Set the destination endpoint
-export MNEMOS_TELEMETRY_ENDPOINT=https://telemetry.mnemos.dev/v1/telemetry
+export MNEMOS_TELEMETRY_ENDPOINT=https://telemetry.example.com/v1/telemetry   # your own collector
 
 # 3. Opt in (writes a marker file under the data dir)
 mnemos metrics --telemetry-opt-in

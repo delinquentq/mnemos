@@ -37,7 +37,7 @@ Schedule a daily restart so state and token rotate:
 ## Use it
 
 ```bash
-PLAYGROUND=https://playground.mnemos.dev
+PLAYGROUND=https://playground.example.com   # the address you gave it
 TOKEN=$(curl -s $PLAYGROUND/token)
 
 # Append an event
