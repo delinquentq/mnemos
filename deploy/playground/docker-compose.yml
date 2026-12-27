@@ -12,7 +12,7 @@
 # Not for production. This is a "try before you install" surface.
 #
 # Deploy:
-#   1. Point DNS A record for playground.mnemos.dev at this host.
+#   1. Point a DNS record of your own domain at this host.
 #   2. Provide TLS via your reverse proxy / Caddy / Cloudflare.
 #   3. docker compose -f deploy/playground/docker-compose.yml up -d
 #   4. Schedule a daily restart (cron/systemd/k8s cronjob).
