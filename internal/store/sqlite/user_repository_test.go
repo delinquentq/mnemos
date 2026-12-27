@@ -48,8 +48,8 @@ func TestUserRepository_RejectsDuplicateEmail(t *testing.T) {
 	ctx := context.Background()
 
 	now := time.Now().UTC()
-	u1 := domain.User{ID: "usr_a", Name: "A", Email: "x@x.com", Status: domain.UserStatusActive, CreatedAt: now}
-	u2 := domain.User{ID: "usr_b", Name: "B", Email: "x@x.com", Status: domain.UserStatusActive, CreatedAt: now}
+	u1 := domain.User{ID: "usr_a", Name: "A", Email: "x@example.com", Status: domain.UserStatusActive, CreatedAt: now}
+	u2 := domain.User{ID: "usr_b", Name: "B", Email: "x@example.com", Status: domain.UserStatusActive, CreatedAt: now}
 
 	if err := repo.Create(ctx, u1); err != nil {
 		t.Fatalf("first create: %v", err)
@@ -107,7 +107,7 @@ func TestUserRepository_UpdateStatus(t *testing.T) {
 	repo := NewUserRepository(db)
 	ctx := context.Background()
 
-	u := domain.User{ID: "usr_r", Name: "R", Email: "r@r.com", Status: domain.UserStatusActive, CreatedAt: time.Now().UTC()}
+	u := domain.User{ID: "usr_r", Name: "R", Email: "r@example.com", Status: domain.UserStatusActive, CreatedAt: time.Now().UTC()}
 	if err := repo.Create(ctx, u); err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -131,10 +131,10 @@ func TestUserRepository_RejectsInvalid(t *testing.T) {
 	repo := NewUserRepository(db)
 
 	tests := []domain.User{
-		{ID: "", Name: "X", Email: "x@x.com", Status: domain.UserStatusActive, CreatedAt: time.Now()},
-		{ID: "usr_x", Name: "", Email: "x@x.com", Status: domain.UserStatusActive, CreatedAt: time.Now()},
+		{ID: "", Name: "X", Email: "x@example.com", Status: domain.UserStatusActive, CreatedAt: time.Now()},
+		{ID: "usr_x", Name: "", Email: "x@example.com", Status: domain.UserStatusActive, CreatedAt: time.Now()},
 		{ID: "usr_x", Name: "X", Email: "", Status: domain.UserStatusActive, CreatedAt: time.Now()},
-		{ID: "usr_x", Name: "X", Email: "x@x.com", Status: "weird", CreatedAt: time.Now()},
+		{ID: "usr_x", Name: "X", Email: "x@example.com", Status: "weird", CreatedAt: time.Now()},
 	}
 	for _, u := range tests {
 		if err := repo.Create(context.Background(), u); err == nil {

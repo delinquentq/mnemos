@@ -77,8 +77,8 @@ func TestLeadsHandler_RejectsInvalidEmail(t *testing.T) {
 	}{
 		{"missing email", `{"email":""}`},
 		{"no @", `{"email":"plainstring"}`},
-		{"crlf injection", `{"email":"a@b.com\r\nfake"}`},
-		{"unknown field", `{"email":"a@b.com","spam":"yes"}`},
+		{"crlf injection", `{"email":"a@example.com\r\nfake"}`},
+		{"unknown field", `{"email":"a@example.com","spam":"yes"}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

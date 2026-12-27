@@ -118,7 +118,7 @@ func TestValidate_RejectsRevokedToken(t *testing.T) {
 	secret, _ := GenerateSecret()
 	revoked := newFakeRevoked()
 
-	user := domain.User{ID: "usr_revoke", Name: "X", Email: "x@x.com", Status: domain.UserStatusActive}
+	user := domain.User{ID: "usr_revoke", Name: "X", Email: "x@example.com", Status: domain.UserStatusActive}
 	tok, jti, _ := NewIssuer(secret).IssueUserToken(user, time.Hour)
 	revoked.revoked[jti] = true
 
@@ -133,7 +133,7 @@ func TestValidate_RejectsWrongSecret(t *testing.T) {
 	secret2, _ := GenerateSecret()
 	revoked := newFakeRevoked()
 
-	user := domain.User{ID: "usr_y", Name: "Y", Email: "y@y.com", Status: domain.UserStatusActive}
+	user := domain.User{ID: "usr_y", Name: "Y", Email: "y@example.com", Status: domain.UserStatusActive}
 	tok, _, _ := NewIssuer(secret1).IssueUserToken(user, time.Hour)
 
 	_, err := NewVerifier(secret2, revoked).ParseAndValidate(context.Background(), tok)
@@ -179,7 +179,7 @@ func TestIssueAgentToken_KindIsAgent(t *testing.T) {
 
 func TestIssue_RejectsZeroTTL(t *testing.T) {
 	secret, _ := GenerateSecret()
-	user := domain.User{ID: "usr_z", Name: "Z", Email: "z@z.com", Status: domain.UserStatusActive}
+	user := domain.User{ID: "usr_z", Name: "Z", Email: "z@example.com", Status: domain.UserStatusActive}
 	if _, _, err := NewIssuer(secret).IssueUserToken(user, 0); err == nil {
 		t.Fatal("expected error on ttl=0")
 	}
@@ -188,7 +188,7 @@ func TestIssue_RejectsZeroTTL(t *testing.T) {
 func TestUserToken_CarriesWildcardScope(t *testing.T) {
 	secret, _ := GenerateSecret()
 	revoked := newFakeRevoked()
-	user := domain.User{ID: "usr_w", Name: "W", Email: "w@w.com", Status: domain.UserStatusActive}
+	user := domain.User{ID: "usr_w", Name: "W", Email: "w@example.com", Status: domain.UserStatusActive}
 
 	tok, _, err := NewIssuer(secret).IssueUserToken(user, time.Hour)
 	if err != nil {
@@ -210,7 +210,7 @@ func TestUserToken_HonoursRecordedScopes(t *testing.T) {
 	secret, _ := GenerateSecret()
 	revoked := newFakeRevoked()
 	user := domain.User{
-		ID: "usr_narrow", Name: "N", Email: "n@n.com",
+		ID: "usr_narrow", Name: "N", Email: "n@example.com",
 		Status: domain.UserStatusActive,
 		Scopes: []string{"events:write", "claims:write"},
 	}
