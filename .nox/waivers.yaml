@@ -155,45 +155,6 @@ waivers:
       Deliberate. The binary is copied root-owned and the image runs as the
       non-root user "mnemos", so the runtime user cannot replace it.
 
-  - id: runtime-stage-zlib-cve-2026-4738
-    rules: [VULN-001]
-    paths: [Dockerfile]
-    fingerprints:
-      - 41131eda8752e6de09401f8c4866ec55ec1e19705e88f31926584175a8567eb1
-    owner: "@felixgeelhaar"
-    expires: 2027-02-15
-    reason: >-
-      Only ALPINE-CVE-2026-4738 (zlib 1.3.2-r1) in the runtime base image
-      alpine:3.21, which the scanner reads from the image rather than from the
-      built layers. Fixed in 1.4-r0, which Alpine ships only as a package
-      update; the Dockerfile runs apk upgrade for zlib at build time, so the
-      shipped image has the fixed package. Re-pin the base once a digest with
-      zlib 1.4-r0 is published, then remove this waiver and its entry. Narrowed
-      on 2026-12-24 from base-image-os-packages (#615): the build-stage openssl
-      findings that waiver also covered are gone since the build stage moved to
-      golang:1.27.5-alpine3.25 (#608), and their 11 baseline entries were
-      removed.
-
-  - id: build-stage-busybox-cve-2026-124747
-    rules: [VULN-001]
-    paths: [Dockerfile]
-    fingerprints:
-      - a65a5571743026483ff6181ee77a063d44ea2ccb38e9235d7ae2b415027ba1b3
-    owner: "@felixgeelhaar"
-    expires: 2027-01-21
-    reason: >-
-      Only ALPINE-CVE-2026-124747 in busybox 1.38.0-r9 (fingerprint
-      a65a5571…), in the build stage's base image
-      golang:1.27.5-alpine3.25@sha256:116c17d…, which the scanner reads from
-      the image rather than from the built layers. Fixed in 1.38.0-r12; the
-      build stage runs apk upgrade for busybox, which installs 1.38.0-r13.
-      Nothing from that stage but the static binary reaches the shipped
-      image (alpine:3.21), so the package is not in it. As of 2026-12-22 the
-      newest golang:1.27.5-alpine3.25 digest (sha256:8a75a689…) still ships
-      -r9. Re-pin the build stage once a digest with busybox -r12 or later is
-      published, then remove this waiver and its baseline entry. Owner
-      approved 2026-12-22.
-
   - id: random-container-password
     rules: [SEC-080]
     paths: [scripts/graphbench.sh]
@@ -226,15 +187,3 @@ waivers:
       shared volume and exits, so a container health check has no meaning for
       a process that is not long-running. The long-running services in the
       same file declare one.
-
-  - id: docs-site-workflow
-    rules: [IAC-153]
-    paths: [docs-site/.github/workflows/docs.yml]
-    owner: "@felixgeelhaar"
-    expires: 2027-01-06
-    reason: >-
-      Accepted gap in the docs site's own Pages workflow: an unattested
-      artifact upload. The permission is now contents:read and manual dispatch
-      is gone. It publishes static documentation only, with no secrets beyond
-      its token. Add attestation when the deploy step is wired up.
-

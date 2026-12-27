@@ -37,20 +37,6 @@
       "created_at": "2026-11-21T12:00:00Z"
     },
     {
-      "fingerprint": "41131eda8752e6de09401f8c4866ec55ec1e19705e88f31926584175a8567eb1",
-      "rule_id": "VULN-001",
-      "file_path": "Dockerfile",
-      "severity": "medium",
-      "created_at": "2026-11-21T12:00:00Z"
-    },
-    {
-      "fingerprint": "a65a5571743026483ff6181ee77a063d44ea2ccb38e9235d7ae2b415027ba1b3",
-      "rule_id": "VULN-001",
-      "file_path": "Dockerfile",
-      "severity": "high",
-      "created_at": "2026-12-22T23:59:00Z"
-    },
-    {
       "fingerprint": "109162fa5cddcf174a6a55c1beeda52e73b33b5c524dcb0bc48dd32dc989e347",
       "rule_id": "IAC-406",
       "file_path": "api/openapi.yaml",
@@ -242,13 +228,6 @@
       "reason": "token-mint is a one-shot job that writes the playground token and exits; a container health check has no meaning for a process that is not long-running.",
       "owner": "@felixgeelhaar",
       "created_at": "2026-11-15T00:00:00Z"
-    },
-    {
-      "fingerprint": "626a7458a3ffa9cef95a9ea6bdaa8d7fd0f07dbe80220b3fa03c99a397fbe4cf",
-      "rule_id": "IAC-153",
-      "file_path": "docs-site/.github/workflows/docs.yml",
-      "severity": "medium",
-      "created_at": "2026-07-25T19:24:07.826791Z"
     },
     {
       "fingerprint": "2c834156b1093742818fdfa94eff26f69cc83a712fec2de50d8ef3290d0d84a5",

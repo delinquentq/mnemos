@@ -9,10 +9,12 @@
 ARG BINARY_SOURCE=source
 
 FROM golang:1.27.5-alpine3.25@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS binary-source
-# ALPINE-CVE-2026-124747 in the image's busybox 1.38.0-r9, fixed in
-# 1.38.0-r12. No golang:1.27.5-alpine3.25 digest ships the fix yet; re-pin
-# once one does and drop this line (waiver build-stage-busybox-cve-2026-124747).
-RUN apk upgrade --no-cache busybox
+# Update the base packages: the pinned image carries an older busybox than the
+# Alpine repository. busybox-binsh and ssl_client are built from the same
+# source. Drop this step once a digest has these versions. A build that cannot
+# get them fails.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+  && apk add --no-cache 'busybox>=1.38.0-r13' 'busybox-binsh>=1.38.0-r13' 'ssl_client>=1.38.0-r13'
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -31,9 +33,12 @@ FROM alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69
 
 LABEL org.opencontainers.image.authors="Felix Geelhaar"
 
-# Pinning the digest surfaced ALPINE-CVE-2026-4738 in the base image's zlib,
-# fixed in zlib 1.4-r0.
-RUN apk upgrade --no-cache zlib && adduser -D -h /home/mnemos mnemos
+# Update the base packages, for the same reason and with the same rule: at
+# least these versions, or the build fails.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client zlib \
+  && apk add --no-cache 'busybox>=1.37.0-r15' 'busybox-binsh>=1.37.0-r15' \
+       'ssl_client>=1.37.0-r15' 'zlib>=1.4-r0' \
+  && adduser -D -h /home/mnemos mnemos
 COPY --from=binary /out/mnemos /usr/local/bin/mnemos
 
 USER mnemos
