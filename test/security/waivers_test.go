@@ -162,6 +162,11 @@ func checkWaivers(waivers []waiver, entries []baselineEntry, now time.Time) []st
 	for _, u := range uncovered {
 		errorf("baseline entry with no waiver: %s — say why it is acceptable in .nox/waivers.yaml, or fix it", u)
 	}
+	for fp, n := range places {
+		if _, owned := owner[fp]; n > 1 && !owned {
+			errorf("%d places in %s share fingerprint %s: list it in a waiver of its own that sets places", n, byFingerprint[fp].FilePath, fp)
+		}
+	}
 	for _, w := range waivers {
 		decided, found := max(w.Places, len(w.Fingerprints)), 0
 		for _, fp := range w.Fingerprints {
@@ -229,8 +234,9 @@ func TestNoxWaivers_CheckRejectsEachFailureMode(t *testing.T) {
 		// is that entry covers nothing and is reported.
 		"entry claimed by a narrow and a broad waiver": {[]waiver{good, narrow("n", "f1")}, []baselineEntry{entry}},
 		// One more place with an accepted fingerprint is not accepted by it.
-		"undecided place":    {[]waiver{narrow("n", "f1")}, []baselineEntry{entry, entry}},
-		"place that is gone": {[]waiver{func() waiver { w := narrow("n", "f1"); w.Places = 2; return w }()}, []baselineEntry{entry}},
+		"repeated place under a broad waiver": {[]waiver{good}, []baselineEntry{entry, entry}},
+		"undecided place":                     {[]waiver{narrow("n", "f1")}, []baselineEntry{entry, entry}},
+		"place that is gone":                  {[]waiver{func() waiver { w := narrow("n", "f1"); w.Places = 2; return w }()}, []baselineEntry{entry}},
 		// Two waivers listing one fingerprint leave its owner undecided.
 		"fingerprint listed twice": {[]waiver{narrow("n", "f1"), narrow("m", "f1")}, []baselineEntry{entry}},
 	}

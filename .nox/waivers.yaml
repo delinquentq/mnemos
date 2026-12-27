@@ -131,6 +131,8 @@ waivers:
   - id: test-runner-no-retries
     rules: [AI-050]
     paths: [internal/workflow/runner_test.go]
+    fingerprints: [7005f84dff936af8279d93eaa98eadd9ee808d1edf56e59a9a4bf849047990cb]
+    places: 3
     owner: "@felixgeelhaar"
     expires: 2027-04-06
     reason: >-
@@ -383,3 +385,36 @@ waivers:
       a list and starts no shell, and its program is fixed. A value of a request
       can only be the value of one option or standard input. The server in front
       of it answers only its own client.
+
+  - id: fixture-dsn-hooks
+    rules: [SEC-073]
+    paths: [cmd/mnemos/dsn_test.go]
+    fingerprints: [f8fce8f0147c60853e962b8e3a3e2ca8404724e07d85f49dd5df46f7366d549b]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      Two places. A made-up address with a placeholder password, set for tests
+      of how the address is read and shown; no such server.
+
+  - id: fixture-dsn-merge
+    rules: [SEC-073]
+    paths: [internal/config/merge_test.go]
+    fingerprints: [e0643fb007c60058b2211bf4896268836e68578b6287809995aaad7881c13cfc]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      Two places, the configured address and the check that it was taken over.
+      Placeholder u:p; no such server.
+
+  - id: fixture-dsn-postgres
+    rules: [SEC-073]
+    paths: [internal/store/postgres/postgres_test.go]
+    fingerprints: [35d61552869ce2c2a1862c7f79f5feddfba19805308964cfc5f1efcbe4db0010]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      Two places, the address to parse and the one expected from it.
+      Placeholder user:pw; no such server.
