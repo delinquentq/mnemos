@@ -13,8 +13,6 @@ package autoedge
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 
 	"go.klarlabs.de/mnemos/internal/clock"
@@ -29,37 +27,7 @@ func OnOutcomeAppended(ctx context.Context, edges ports.EntityRelationshipReposi
 	if outcome.ActionID == "" {
 		return nil
 	}
-	now := clock.Now().UTC()
-	id1, err := newEdgeID()
-	if err != nil {
-		return err
-	}
-	id2, err := newEdgeID()
-	if err != nil {
-		return err
-	}
-	return edges.Upsert(ctx, []domain.EntityRelationship{
-		{
-			ID:        id1,
-			Kind:      domain.RelationshipTypeActionOf,
-			FromID:    outcome.ActionID,
-			FromType:  domain.RelEntityAction,
-			ToID:      outcome.ID,
-			ToType:    domain.RelEntityOutcome,
-			CreatedAt: now,
-			CreatedBy: actor,
-		},
-		{
-			ID:        id2,
-			Kind:      domain.RelationshipTypeOutcomeOf,
-			FromID:    outcome.ID,
-			FromType:  domain.RelEntityOutcome,
-			ToID:      outcome.ActionID,
-			ToType:    domain.RelEntityAction,
-			CreatedAt: now,
-			CreatedBy: actor,
-		},
-	})
+	return edges.Upsert(ctx, domain.OutcomeActionEdges(outcome, actor, clock.Now().UTC()))
 }
 
 // OnDecisionOutcomeAttached fires validates or refutes edges from
@@ -88,40 +56,9 @@ func OnDecisionOutcomeAttached(
 	if len(beliefs) == 0 {
 		return nil
 	}
-	var kind domain.RelationshipType
-	switch outcome.Result {
-	case domain.OutcomeResultSuccess:
-		kind = domain.RelationshipTypeValidates
-	case domain.OutcomeResultFailure:
-		kind = domain.RelationshipTypeRefutes
-	default:
+	emitted := domain.OutcomeBeliefEdges(outcome, beliefs, actor, clock.Now().UTC())
+	if len(emitted) == 0 {
 		return nil
 	}
-	now := clock.Now().UTC()
-	emitted := make([]domain.EntityRelationship, 0, len(beliefs))
-	for _, belief := range beliefs {
-		id, err := newEdgeID()
-		if err != nil {
-			return err
-		}
-		emitted = append(emitted, domain.EntityRelationship{
-			ID:        id,
-			Kind:      kind,
-			FromID:    outcome.ID,
-			FromType:  domain.RelEntityOutcome,
-			ToID:      belief,
-			ToType:    domain.RelEntityClaim,
-			CreatedAt: now,
-			CreatedBy: actor,
-		})
-	}
 	return edges.Upsert(ctx, emitted)
-}
-
-func newEdgeID() (string, error) {
-	buf := make([]byte, 8)
-	if _, err := rand.Read(buf); err != nil {
-		return "", err
-	}
-	return "er_" + hex.EncodeToString(buf), nil
 }

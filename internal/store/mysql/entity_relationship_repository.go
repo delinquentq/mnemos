@@ -17,6 +17,10 @@ type EntityRelationshipRepository struct {
 
 // Upsert writes edges idempotently on the unique edge tuple.
 func (r EntityRelationshipRepository) Upsert(ctx context.Context, edges []domain.EntityRelationship) error {
+	return insertEntityRelationships(ctx, r.db, edges)
+}
+
+func insertEntityRelationships(ctx context.Context, db execer, edges []domain.EntityRelationship) error {
 	for _, e := range edges {
 		if err := e.Validate(); err != nil {
 			return fmt.Errorf("invalid entity_relationship: %w", err)
@@ -25,7 +29,7 @@ func (r EntityRelationshipRepository) Upsert(ctx context.Context, edges []domain
 		if createdAt.IsZero() {
 			createdAt = clock.Now().UTC()
 		}
-		if _, err := r.db.ExecContext(ctx, `
+		if _, err := db.ExecContext(ctx, `
 INSERT IGNORE INTO entity_relationships (id, kind, from_id, from_type, to_id, to_type, created_at, created_by)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 			e.ID, string(e.Kind), e.FromID, e.FromType, e.ToID, e.ToType,

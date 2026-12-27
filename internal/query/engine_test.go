@@ -880,6 +880,9 @@ func (r fakeDecisionRepo) ListByRiskLevel(_ context.Context, level string) ([]do
 	}
 	return out, nil
 }
+func (r fakeDecisionRepo) RecordOutcome(_ context.Context, _ domain.DecisionOutcome, _ domain.WrittenBy) error {
+	return nil
+}
 func (r fakeDecisionRepo) AttachOutcome(_ context.Context, _, _ string, _ domain.WrittenBy) error {
 	return nil
 }

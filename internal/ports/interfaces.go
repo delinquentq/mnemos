@@ -968,6 +968,11 @@ type DecisionRepository interface {
 	// AttachOutcome sets the decision's outcome and adds a version. A decision
 	// that is not stored is an error.
 	AttachOutcome(ctx context.Context, decisionID, outcomeID string, by domain.WrittenBy) error
+	// RecordOutcome writes an action, its outcome, their relationships and the
+	// link to the decision together or not at all. A decision that has an
+	// outcome is refused with [domain.ErrDecisionHasOutcome] unless replacing it
+	// was asked for; what the replaced one said about beliefs is then removed.
+	RecordOutcome(ctx context.Context, rec domain.DecisionOutcome, by domain.WrittenBy) error
 	// ListVersions returns every state the decision has had, oldest first and
 	// the current one last. A decision that is not stored is an error.
 	ListVersions(ctx context.Context, decisionID string) ([]domain.DecisionVersion, error)

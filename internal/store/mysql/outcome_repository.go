@@ -19,6 +19,10 @@ type OutcomeRepository struct {
 
 // Append validates and stores an outcome. Idempotent on id.
 func (r OutcomeRepository) Append(ctx context.Context, outcome domain.Outcome) error {
+	return insertOutcome(ctx, r.db, outcome)
+}
+
+func insertOutcome(ctx context.Context, db execer, outcome domain.Outcome) error {
 	if err := outcome.Validate(); err != nil {
 		return fmt.Errorf("invalid outcome: %w", err)
 	}
@@ -34,7 +38,7 @@ func (r OutcomeRepository) Append(ctx context.Context, outcome domain.Outcome) e
 	if createdAt.IsZero() {
 		createdAt = clock.Now().UTC()
 	}
-	_, err = r.db.ExecContext(ctx, `
+	_, err = db.ExecContext(ctx, `
 INSERT IGNORE INTO outcomes (id, action_id, result, metrics_json, notes, observed_at, source, created_by, created_at)
 VALUES (?, ?, ?, CAST(? AS JSON), ?, ?, ?, ?, ?)`,
 		outcome.ID,

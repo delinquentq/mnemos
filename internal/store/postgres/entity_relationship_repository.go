@@ -19,6 +19,10 @@ type EntityRelationshipRepository struct {
 // Upsert writes edges idempotently on the unique (kind, from_type,
 // from_id, to_type, to_id) tuple.
 func (r EntityRelationshipRepository) Upsert(ctx context.Context, edges []domain.EntityRelationship) error {
+	return insertEntityRelationships(ctx, r.db, r.ns, edges)
+}
+
+func insertEntityRelationships(ctx context.Context, db execer, ns string, edges []domain.EntityRelationship) error {
 	for _, e := range edges {
 		if err := e.Validate(); err != nil {
 			return fmt.Errorf("invalid entity_relationship: %w", err)
@@ -27,10 +31,10 @@ func (r EntityRelationshipRepository) Upsert(ctx context.Context, edges []domain
 		if createdAt.IsZero() {
 			createdAt = clock.Now().UTC()
 		}
-		if _, err := r.db.ExecContext(ctx, fmt.Sprintf(`
+		if _, err := db.ExecContext(ctx, fmt.Sprintf(`
 INSERT INTO %s (id, kind, from_id, from_type, to_id, to_type, created_at, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-ON CONFLICT (kind, from_type, from_id, to_type, to_id) DO NOTHING`, qualify(r.ns, "entity_relationships")),
+ON CONFLICT (kind, from_type, from_id, to_type, to_id) DO NOTHING`, qualify(ns, "entity_relationships")),
 			e.ID, string(e.Kind), e.FromID, e.FromType, e.ToID, e.ToType,
 			createdAt.UTC(), actorOr(e.CreatedBy),
 		); err != nil {

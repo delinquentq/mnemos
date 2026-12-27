@@ -26,6 +26,10 @@ func NewOutcomeRepository(db *sql.DB) OutcomeRepository {
 
 // Append persists an outcome. Idempotent on id.
 func (r OutcomeRepository) Append(ctx context.Context, outcome domain.Outcome) error {
+	return insertOutcome(ctx, r.q, outcome)
+}
+
+func insertOutcome(ctx context.Context, q *sqlcgen.Queries, outcome domain.Outcome) error {
 	if err := outcome.Validate(); err != nil {
 		return fmt.Errorf("invalid outcome: %w", err)
 	}
@@ -41,7 +45,7 @@ func (r OutcomeRepository) Append(ctx context.Context, outcome domain.Outcome) e
 	if createdAt.IsZero() {
 		createdAt = clock.Now().UTC()
 	}
-	return r.q.CreateOutcome(ctx, sqlcgen.CreateOutcomeParams{
+	return q.CreateOutcome(ctx, sqlcgen.CreateOutcomeParams{
 		ID:          outcome.ID,
 		ActionID:    outcome.ActionID,
 		Result:      string(outcome.Result),

@@ -52,12 +52,12 @@ func (r DecisionRepository) Append(ctx context.Context, decision domain.Decision
 // on (_txlock=immediate). A remote libSQL server gives no such lock: there the
 // key of decision_versions stops the second of two writers, whose change starts
 // again from what the first one left.
-func (r DecisionRepository) change(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error)) error {
+func (r DecisionRepository) change(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error), also ...func(tx *sql.Tx) error) error {
 	const attempts = 5
 	var err error
 	for range attempts {
 		var again bool
-		if again, err = r.tryChange(ctx, id, kind, by, next); !again {
+		if again, err = r.tryChange(ctx, id, kind, by, next, also); !again {
 			return err
 		}
 	}
@@ -66,7 +66,7 @@ func (r DecisionRepository) change(ctx context.Context, id string, kind domain.D
 
 // tryChange reports whether another writer may have been faster, so that the
 // change has to start again.
-func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error)) (again bool, err error) {
+func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error), also []func(tx *sql.Tx) error) (again bool, err error) {
 	conn, err := r.overwriting(ctx)
 	if err != nil {
 		return false, err
@@ -79,6 +79,11 @@ func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domai
 	defer func() { _ = tx.Rollback() }()
 	if again, err := r.changeIn(ctx, tx, id, kind, by, next); err != nil {
 		return again, err
+	}
+	for _, write := range also {
+		if err := write(tx); err != nil {
+			return false, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return false, fmt.Errorf("commit decision change: %w", err)
