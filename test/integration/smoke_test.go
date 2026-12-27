@@ -144,11 +144,7 @@ func postJSON(t *testing.T, url string, body any, expectStatus int) {
 		t.Fatalf("build POST %s: %v", url, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if strings.HasPrefix(url, mnemosBaseURL()) {
-		if tok := mnemosIntegrationToken(t); tok != "" {
-			req.Header.Set("Authorization", "Bearer "+tok)
-		}
-	}
+	authorize(t, req)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("POST %s: %v", url, err)
@@ -162,9 +158,9 @@ func postJSON(t *testing.T, url string, body any, expectStatus int) {
 
 // mnemosIntegrationToken mints a wildcard-scope agent JWT against the
 // shared MNEMOS_JWT_SECRET the docker-compose stack uses, so the
-// smoke test can hit authenticated POST endpoints without standing up
+// smoke test can hit authenticated endpoints without standing up
 // a user + token issuance pipeline. Returns "" when the secret env
-// isn't set (smoke test reads stay unauthenticated either way).
+// isn't set.
 //
 // mnemos serve loads MNEMOS_JWT_SECRET as a hex-encoded byte string;
 // the smoke test decodes here so the issuer signs with the same raw
@@ -191,9 +187,26 @@ func mnemosIntegrationToken(t *testing.T) string {
 	return tok
 }
 
+// authorize adds the token to a request to mnemos, which every /v1 request
+// needs, reads included.
+func authorize(t *testing.T, req *http.Request) {
+	t.Helper()
+	if !strings.HasPrefix(req.URL.String(), mnemosBaseURL()) {
+		return
+	}
+	if tok := mnemosIntegrationToken(t); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+}
+
 func getJSON(t *testing.T, url string) map[string]any {
 	t.Helper()
-	resp, err := http.Get(url)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatalf("build GET %s: %v", url, err)
+	}
+	authorize(t, req)
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("GET %s: %v", url, err)
 	}
