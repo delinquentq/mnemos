@@ -27,9 +27,13 @@ type waiver struct {
 	// rules and paths, and is owned by this waiver alone: a broader waiver on
 	// the same rule and file does not also cover it.
 	Fingerprints []string `yaml:"fingerprints"`
-	Owner        string   `yaml:"owner"`
-	Expires      string   `yaml:"expires"`
-	Reason       string   `yaml:"reason"`
+	// Places is how many findings the listed fingerprints stand for, when that
+	// is more than one each: nox gives findings with the same message in one
+	// file the same fingerprint. One more needs its own decision.
+	Places  int    `yaml:"places"`
+	Owner   string `yaml:"owner"`
+	Expires string `yaml:"expires"`
+	Reason  string `yaml:"reason"`
 }
 
 type baselineEntry struct {
@@ -130,14 +134,11 @@ func checkWaivers(waivers []waiver, entries []baselineEntry, now time.Time) []st
 		}
 	}
 
-	seen := map[string]bool{}
+	places := map[string]int{}
 	byFingerprint := map[string]baselineEntry{}
 	var uncovered []string
 	for _, e := range entries {
-		if seen[e.Fingerprint] {
-			errorf("baseline lists fingerprint %s twice", e.Fingerprint)
-		}
-		seen[e.Fingerprint] = true
+		places[e.Fingerprint]++
 		byFingerprint[e.Fingerprint] = e
 		covered := false
 		for _, w := range waivers {
@@ -162,6 +163,13 @@ func checkWaivers(waivers []waiver, entries []baselineEntry, now time.Time) []st
 		errorf("baseline entry with no waiver: %s — say why it is acceptable in .nox/waivers.yaml, or fix it", u)
 	}
 	for _, w := range waivers {
+		decided, found := max(w.Places, len(w.Fingerprints)), 0
+		for _, fp := range w.Fingerprints {
+			found += places[fp]
+		}
+		if found > decided || w.Places > found {
+			errorf("waiver %q decides %d place(s), the baseline holds %d: decide the difference and set places", w.ID, decided, found)
+		}
 		for _, fp := range w.Fingerprints {
 			e, ok := byFingerprint[fp]
 			switch {
@@ -210,7 +218,6 @@ func TestNoxWaivers_CheckRejectsEachFailureMode(t *testing.T) {
 		"uncovered entry":  {[]waiver{good}, []baselineEntry{entry, {Fingerprint: "f2", RuleID: "R", FilePath: "b.go"}}},
 		"other rule":       {[]waiver{good}, []baselineEntry{{Fingerprint: "f1", RuleID: "Q", FilePath: "a.go"}}},
 		"unused waiver":    {[]waiver{good, func() waiver { w := good; w.ID = "x"; w.Paths = []string{"z.go"}; return w }()}, []baselineEntry{entry}},
-		"duplicate entry":  {[]waiver{good}, []baselineEntry{entry, entry}},
 		"unparseable date": {mutate(func(w *waiver) { w.Expires = "soon" }), []baselineEntry{entry}},
 		// #615: a fingerprint the baseline does not hold is a stale narrow waiver,
 		// even while other entries with the same rule and file exist.
@@ -221,6 +228,9 @@ func TestNoxWaivers_CheckRejectsEachFailureMode(t *testing.T) {
 		// The narrow waiver owns its entry, so a broad waiver whose only match
 		// is that entry covers nothing and is reported.
 		"entry claimed by a narrow and a broad waiver": {[]waiver{good, narrow("n", "f1")}, []baselineEntry{entry}},
+		// One more place with an accepted fingerprint is not accepted by it.
+		"undecided place":    {[]waiver{narrow("n", "f1")}, []baselineEntry{entry, entry}},
+		"place that is gone": {[]waiver{func() waiver { w := narrow("n", "f1"); w.Places = 2; return w }()}, []baselineEntry{entry}},
 		// Two waivers listing one fingerprint leave its owner undecided.
 		"fingerprint listed twice": {[]waiver{narrow("n", "f1"), narrow("m", "f1")}, []baselineEntry{entry}},
 	}
@@ -231,6 +241,13 @@ func TestNoxWaivers_CheckRejectsEachFailureMode(t *testing.T) {
 	}
 	if p := checkWaivers([]waiver{good}, []baselineEntry{entry}, now); len(p) != 0 {
 		t.Errorf("a valid waiver covering its entry was rejected: %v", p)
+	}
+	// Several places with one fingerprint are valid when the waiver decides
+	// that many.
+	both := narrow("n", "f1")
+	both.Places = 2
+	if p := checkWaivers([]waiver{both}, []baselineEntry{entry, entry}, now); len(p) != 0 {
+		t.Errorf("a waiver for two places was rejected: %v", p)
 	}
 	// A narrow waiver beside a broad one is valid when each covers its own entry.
 	f2 := baselineEntry{Fingerprint: "f2", RuleID: "R", FilePath: "a.go", Severity: "high"}

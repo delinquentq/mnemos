@@ -1,6 +1,7 @@
 // Command noxgate decides the security gate from a nox scan: it fails when the
 // scan reports a critical or high finding that .nox/baseline.json does not
-// list. With -write it instead rewrites the baseline to exactly the current
+// list; an entry stands for one finding, also where nox gives several the same
+// fingerprint. With -write it instead rewrites the baseline to exactly the current
 // findings — dropping entries whose finding is gone, adding new ones — keeping
 // each surviving entry's original record.
 //
@@ -79,15 +80,20 @@ func run(findingsPath, baselinePath string, write bool) error {
 
 // netNewBlocking is every critical or high finding the baseline does not list.
 func netNewBlocking(base baseline, findings []finding) []finding {
-	known := map[string]bool{}
+	known := map[string]int{}
 	for _, e := range base.Entries {
-		known[e.Fingerprint] = true
+		known[e.Fingerprint]++
 	}
 	var out []finding
 	for _, f := range findings {
-		if (f.Severity == "critical" || f.Severity == "high") && !known[f.Fingerprint] {
-			out = append(out, f)
+		if f.Severity != "critical" && f.Severity != "high" {
+			continue
 		}
+		if known[f.Fingerprint] == 0 {
+			out = append(out, f)
+			continue
+		}
+		known[f.Fingerprint]--
 	}
 	return out
 }
@@ -95,25 +101,20 @@ func netNewBlocking(base baseline, findings []finding) []finding {
 // rebase returns a baseline holding one entry per current finding: the
 // existing entry where there is one, a new entry stamped now otherwise.
 func rebase(base baseline, findings []finding, now time.Time) baseline {
-	old := map[string]entry{}
+	old := map[string][]entry{}
 	for _, e := range base.Entries {
-		old[e.Fingerprint] = e
+		old[e.Fingerprint] = append(old[e.Fingerprint], e)
 	}
-	seen := map[string]bool{}
 	out := baseline{SchemaVersion: base.SchemaVersion}
 	for _, f := range findings {
-		if seen[f.Fingerprint] {
-			continue
-		}
-		seen[f.Fingerprint] = true
-		e, ok := old[f.Fingerprint]
-		if !ok {
-			e = entry{Fingerprint: f.Fingerprint, RuleID: f.RuleID, FilePath: f.Location.FilePath,
-				Severity: f.Severity, CreatedAt: now.Format(time.RFC3339Nano)}
+		e := entry{Fingerprint: f.Fingerprint, RuleID: f.RuleID, FilePath: f.Location.FilePath,
+			Severity: f.Severity, CreatedAt: now.Format(time.RFC3339Nano)}
+		if kept := old[f.Fingerprint]; len(kept) > 0 {
+			e, old[f.Fingerprint] = kept[0], kept[1:]
 		}
 		out.Entries = append(out.Entries, e)
 	}
-	sort.Slice(out.Entries, func(i, j int) bool {
+	sort.SliceStable(out.Entries, func(i, j int) bool {
 		a, b := out.Entries[i], out.Entries[j]
 		if a.FilePath != b.FilePath {
 			return a.FilePath < b.FilePath
