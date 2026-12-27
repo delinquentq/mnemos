@@ -269,6 +269,7 @@ type mcpRecordDecisionOutput struct {
 }
 
 type mcpQueryDecisionsInput struct {
+	Limit     int    `json:"limit,omitempty" jsonschema:"description=Return only the newest ones, this many (default: all)"`
 	RiskLevel string `json:"riskLevel,omitempty" jsonschema:"description=Filter to decisions matching this risk level"`
 	Overdue   bool   `json:"overdue,omitempty" jsonschema:"description=Only decisions whose expected outcome should be known by now and is not"`
 	Reference string `json:"reference,omitempty" jsonschema:"description=Only decisions linked to this work: owner/repo#1 for a task or pull request, or kind=ref"`
@@ -519,7 +520,7 @@ func handleMCP(args []string) {
 		})
 
 	srv.Tool("list_decisions").
-		Description("List claims classified as decisions (shorthand for list_claims with type=decision).").
+		Description("List remarks from conversations that were classified as decisions (shorthand for list_beliefs with type=decision). These are not the decisions written with record_decision; read those with query_decisions.").
 		OutputSchema(mcpListClaimsOutput{}).
 		Handler(func(ctx context.Context, input mcpListClaimsInput) (mcpListClaimsOutput, error) {
 			input.Type = string(domain.ClaimTypeDecision)
@@ -636,7 +637,7 @@ func handleMCP(args []string) {
 		})
 
 	srv.Tool("query_decisions").
-		Description("Return recorded decisions newest-first, optionally filtered by risk level or by the task, pull request, commit or ADR they belong to, or only those whose expected outcome is overdue. Each decision carries its belief claim ids, alternatives, its expected outcome with the value that arrived, and (when attached) the linked Outcome.").
+		Description("Return recorded decisions newest-first (limit keeps the newest), optionally filtered by risk level or by the task, pull request, commit or ADR they belong to, or only those whose expected outcome is overdue. Each decision carries its belief claim ids, alternatives, its expected outcome with the value that arrived, and (when attached) the linked Outcome.").
 		OutputSchema(mcpQueryDecisionsOutput{}).
 		Handler(func(ctx context.Context, input mcpQueryDecisionsInput) (mcpQueryDecisionsOutput, error) {
 			return mcpRunQueryDecisions(ctx, input)
@@ -2016,6 +2017,9 @@ func mcpRunSynthesizePlaybooks(ctx context.Context, input mcpSynthesizePlaybooks
 }
 
 func mcpRunQueryDecisions(ctx context.Context, input mcpQueryDecisionsInput) (mcpQueryDecisionsOutput, error) {
+	if input.Limit < 0 {
+		return mcpQueryDecisionsOutput{}, userInputError(errors.New("limit must not be negative"))
+	}
 	conn, err := openConn(ctx)
 	if err != nil {
 		return mcpQueryDecisionsOutput{}, err
@@ -2049,6 +2053,9 @@ func mcpRunQueryDecisions(ctx context.Context, input mcpQueryDecisionsInput) (mc
 	}
 	if err != nil {
 		return mcpQueryDecisionsOutput{}, err
+	}
+	if input.Limit > 0 && len(out) > input.Limit {
+		out = out[:input.Limit]
 	}
 	return mcpQueryDecisionsOutput{Decisions: out}, nil
 }

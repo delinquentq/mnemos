@@ -16,6 +16,12 @@ notable changes.
   `mnemos-capture` says it too and asks who decided. Run `mnemos init` once after the upgrade: it
   registers the hook for these cases and installs the new skill.
 
+### Fixed
+
+- **The skill `mnemos-brief` shows your recorded decisions (#633).** It listed remarks of the type
+  "decision" instead. `query_decisions` has a new `limit`, and the API description names every field
+  of a decision, `decided_by` and `references` included.
+
 ## [0.143.0] — 2026-12-27
 
 Deleting now does what it says: a belief can be deleted when a decision names it, `mnemos reset`

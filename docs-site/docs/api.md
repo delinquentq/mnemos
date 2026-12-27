@@ -123,7 +123,8 @@ Designed to be dropped directly into an agent's system prompt. Layout is fixed s
 | `record_action` / `record_outcome` | log operational changes + their results |
 | `synthesize_schemas` / `synthesize_reflexes` | derive higher-order patterns |
 | `query_schemas` / `query_reflex` | read back the derived schemas / reflexes |
-| `list_beliefs` / `list_decisions` / `list_dissonances` | browse without a question |
+| `list_beliefs` / `list_decisions` / `list_dissonances` | browse without a question; `list_decisions` lists remarks, not recorded decisions |
+| `query_decisions` | recorded decisions, newest first |
 | `memory_deprecate` | mark a belief stale (letta-style self-edit) |
 | `memory_resolve_dissonance` | pick winner of a contradicting pair |
 | `memory_escalate` | request human review the agent can't resolve |
