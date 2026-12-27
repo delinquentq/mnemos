@@ -8,6 +8,14 @@ notable changes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Agents are told that only they can record what you decide in the chat (#633).** The hooks keep
+  remarks from a conversation, never decisions, so a plain "yes" was lost unless the agent recorded
+  it. The session start now says so, and says it again after `/clear` and a compaction. The skill
+  `mnemos-capture` says it too and asks who decided. Run `mnemos init` once after the upgrade: it
+  registers the hook for these cases and installs the new skill.
+
 ## [0.143.0] — 2026-12-27
 
 Deleting now does what it says: a belief can be deleted when a decision names it, `mnemos reset`

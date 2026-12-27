@@ -28,7 +28,9 @@ every junk claim dilutes recall for every future session.
 
 **Capture:**
 
-- Decisions, with the reasoning and the alternatives rejected.
+- Decisions, with the reasoning and the alternatives rejected. If the user
+  decides something in the chat, even with a plain yes, record it: what was
+  chosen, against what, and who decided. Nothing else records it.
 - Facts discovered about the system that were not obvious from the code —
   behaviors, constraints, version quirks, why something is the way it is.
 - Corrections: things believed at the start of the session that turned out to
@@ -56,7 +58,8 @@ capturing this session" is a valid outcome.
 Route each item to the tool that fits it:
 
 - **Decisions** → `record_decision` with the statement, the reasoning, the
-  alternatives considered, and a risk level. Link the beliefs it rests on when
+  alternatives considered, a risk level, and who decided (`decidedBy`, as
+  `person:<name>` or `agent:<name>`; leave it out if you do not know). Link the beliefs it rests on when
   you know their claim ids. A decision recorded here can have an outcome
   attached later, which is how the brain learns whether it was right.
 - **Facts, corrections, narrative context** → `process_text` with a short
@@ -74,7 +77,7 @@ the branch when the tool accepts one.
 ```bash
 mnemos process --text "<distilled summary>"          # ingest + extract + relate
 mnemos process --llm --text "<distilled summary>"    # LLM extraction (better recall, slower)
-mnemos decision record --statement "<statement>"     # record a decision
+mnemos decision record --statement "<statement>" --alternative "<not chosen>" --decided-by person:<name>
 ```
 
 ## Step 3 — Confirm

@@ -85,7 +85,7 @@ func hookSpecsFor(behaviors map[string]bool) []hookSpec {
 		specs = append(specs, hookSpec{Event: "UserPromptSubmit", Sub: "recall", Timeout: recallHookTimeout})
 	}
 	if behaviors["brief"] {
-		specs = append(specs, hookSpec{Event: "SessionStart", Matcher: "startup|resume", Sub: "brief", Timeout: briefHookTimeout})
+		specs = append(specs, hookSpec{Event: "SessionStart", Matcher: "startup|resume|clear|compact", Sub: "brief", Timeout: briefHookTimeout})
 	}
 	if behaviors["capture"] {
 		// The strategy decides how much capture machinery gets installed.
