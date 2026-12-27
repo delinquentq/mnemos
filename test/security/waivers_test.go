@@ -168,11 +168,14 @@ func checkWaivers(waivers []waiver, entries []baselineEntry, now time.Time) []st
 		}
 	}
 	for _, w := range waivers {
-		decided, found := max(w.Places, len(w.Fingerprints)), 0
+		decided, found := w.Places, 0
+		if decided == 0 {
+			decided = len(w.Fingerprints)
+		}
 		for _, fp := range w.Fingerprints {
 			found += places[fp]
 		}
-		if found > decided || w.Places > found {
+		if found != decided {
 			errorf("waiver %q decides %d place(s), the baseline holds %d: decide the difference and set places", w.ID, decided, found)
 		}
 		for _, fp := range w.Fingerprints {
@@ -235,8 +238,10 @@ func TestNoxWaivers_CheckRejectsEachFailureMode(t *testing.T) {
 		"entry claimed by a narrow and a broad waiver": {[]waiver{good, narrow("n", "f1")}, []baselineEntry{entry}},
 		// One more place with an accepted fingerprint is not accepted by it.
 		"repeated place under a broad waiver": {[]waiver{good}, []baselineEntry{entry, entry}},
-		"undecided place":                     {[]waiver{narrow("n", "f1")}, []baselineEntry{entry, entry}},
-		"place that is gone":                  {[]waiver{func() waiver { w := narrow("n", "f1"); w.Places = 2; return w }()}, []baselineEntry{entry}},
+		"count below its fingerprints": {[]waiver{func() waiver { w := narrow("n", "f1", "f2"); w.Places = 1; return w }()},
+			[]baselineEntry{entry, {Fingerprint: "f2", RuleID: "R", FilePath: "a.go"}}},
+		"undecided place":    {[]waiver{narrow("n", "f1")}, []baselineEntry{entry, entry}},
+		"place that is gone": {[]waiver{func() waiver { w := narrow("n", "f1"); w.Places = 2; return w }()}, []baselineEntry{entry}},
 		// Two waivers listing one fingerprint leave its owner undecided.
 		"fingerprint listed twice": {[]waiver{narrow("n", "f1"), narrow("m", "f1")}, []baselineEntry{entry}},
 	}
