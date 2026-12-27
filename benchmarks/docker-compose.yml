@@ -8,6 +8,7 @@
 #   export OPENAI_API_KEY=sk-...        # required by mem0/zep/letta defaults
 #   export MNEMOS_JWT_SECRET=$(openssl rand -hex 32)
 #   export BENCH_POSTGRES_PASSWORD=$(openssl rand -hex 16)
+#   export MNEMOS_TAG=<release>         # the Mnemos release to measure
 #   docker compose -f benchmarks/docker-compose.yml up -d
 #   python -m benchmarks.run --provider all --suite all
 #   docker compose -f benchmarks/docker-compose.yml down -v
@@ -32,7 +33,7 @@ services:
       retries: 10
 
   mnemos:
-    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:-0.13.0}
+    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:?set MNEMOS_TAG to the release to run}
     mem_limit: 1g
     cpus: 1.0
     environment:

@@ -19,7 +19,7 @@
 
 services:
   mnemos:
-    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:-0.13.0}
+    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:?set MNEMOS_TAG to the release to run}
     mem_limit: 1g
     cpus: 1.0
     environment:
@@ -42,7 +42,7 @@ services:
   # volume so nginx can serve it from /token. Token rotates on
   # container restart (i.e., daily if you scheduled a restart).
   token-mint:
-    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:-0.13.0}
+    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:?set MNEMOS_TAG to the release to run}
     mem_limit: 256m
     cpus: 0.5
     depends_on:

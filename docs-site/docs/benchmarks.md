@@ -28,6 +28,7 @@ Mnemos: precision 1.00, recall 1.00, F1 1.00 across 5 cases
 Reproduce locally:
 
 ```bash
+export MNEMOS_TAG=<release>   # the Mnemos release to measure; the compose file lists the other variables
 docker compose -f benchmarks/docker-compose.yml up -d mnemos
 python -m benchmarks.run --provider mnemos --suite contradiction_detection
 python -m benchmarks.summarize

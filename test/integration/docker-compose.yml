@@ -52,13 +52,11 @@ services:
       MNEMOS_DB_URL: "memory://?namespace=integration"
       MNEMOS_HTTP_HOST: "0.0.0.0"
       MNEMOS_HTTP_PORT: "7777"
-      # Fixed JWT secret for the smoke test so it can mint a wildcard-
-      # scope agent token client-side and POST authenticated writes
-      # without a real user/token provisioning pipeline. mnemos expects
-      # hex-encoded; this is sha256("integration-smoke-mnemos-test").
-      # Not a security boundary: the stack only runs inside the CI
-      # runner for the duration of one job.
-      MNEMOS_JWT_SECRET: "21201b428a0b19d5fb348947b4a98455ece9ccd6230d65b27fe178596f082ce1"
+      # The smoke test signs its own wildcard-scope agent token with the
+      # same secret, so it can POST authenticated writes without a user.
+      # Whoever starts the stack makes a fresh hex-encoded one; see
+      # README.md in this folder.
+      MNEMOS_JWT_SECRET: "${MNEMOS_JWT_SECRET:?set MNEMOS_JWT_SECRET, see test/integration/README.md}"
     command: ["serve"]
     depends_on:
       - chronos

@@ -21,6 +21,7 @@ self-host their own.
 
 ```bash
 export MNEMOS_JWT_SECRET=$(openssl rand -hex 32)
+export MNEMOS_TAG=<release>   # from https://github.com/klarlabs-studio/mnemos/releases
 docker compose -f deploy/playground/docker-compose.yml up -d
 ```
 

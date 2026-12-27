@@ -37,6 +37,14 @@ jobs:
           go-version: "1.27.5"
           cache: true
 
+      - name: Make this run's signing key
+        # The service and the smoke test read the same variable. mnemos
+        # expects it hex-encoded.
+        run: |
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "MNEMOS_JWT_SECRET=$key" >> "$GITHUB_ENV"
+
       - name: Boot stack
         # chronos + mnemos images are distroless (no shell, no wget),
         # so docker compose's container-level healthchecks can't run.
@@ -61,11 +69,6 @@ jobs:
         env:
           CHRONOS_INTEGRATION_URL: http://127.0.0.1:7778
           MNEMOS_INTEGRATION_URL: http://127.0.0.1:7777
-          # Same secret the mnemos service uses; the smoke test mints
-          # a wildcard-scope agent JWT against it for authenticated
-          # POSTs. mnemos expects hex-encoded; this matches the value
-          # in docker-compose.yml. Local-only; not a real credential.
-          MNEMOS_JWT_SECRET: "21201b428a0b19d5fb348947b4a98455ece9ccd6230d65b27fe178596f082ce1"
         run: go test -tags=integration -v -count=1 -timeout=2m ./test/integration/...
 
       - name: Compose logs (on failure)

@@ -7,6 +7,7 @@ to hit a live service.
 ## Run it
 
 ```sh
+export MNEMOS_JWT_SECRET=$(openssl rand -hex 32)   # the service and the tests share it
 docker compose -f test/integration/docker-compose.yml up -d
 go test -tags=integration ./test/integration/...
 docker compose -f test/integration/docker-compose.yml down -v
