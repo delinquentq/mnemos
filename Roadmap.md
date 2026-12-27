@@ -71,7 +71,7 @@ mnemos pull = query team knowledge alongside local
 - [x] `mnemos registry connect <url>` — wire local to registry
 - [x] `mnemos push` / `mnemos pull` — git-style sync with batched paginated transfer
 - [x] Cross-project queries with claim provenance (`pulled_from_registry` metadata)
-- [x] REST API (`/v1/events`, `/v1/claims`, `/v1/relationships`, `/v1/embeddings`, `/v1/metrics`)
+- [x] REST API (`/v1/episodes`, `/v1/beliefs`, `/v1/associations`, `/v1/embeddings`, `/v1/metrics`)
 - [x] Embeddings round-trip bit-exact through push/pull
 - [x] Typed Go client SDK (`client/`) with fluent builder, bolt logging, fortify retry
 

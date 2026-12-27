@@ -82,14 +82,14 @@ func TestCrossTalk_IngestThenList(t *testing.T) {
 }
 
 // TestCrossTalk_MnemosClaimRoundTrip pins the mnemos write+read
-// path. Appends an event + claim, then reads the claims list back
-// and verifies the seeded row surfaces.
+// path. Appends an episode, then reads its run back and verifies the
+// seeded row surfaces.
 func TestCrossTalk_MnemosClaimRoundTrip(t *testing.T) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	runID := "integration:" + newUUID()
 
-	postJSON(t, mnemosBaseURL()+"/v1/events", map[string]any{
-		"events": []map[string]any{{
+	postJSON(t, mnemosBaseURL()+"/v1/episodes", map[string]any{
+		"episodes": []map[string]any{{
 			"id":              "ev_smoke_" + newUUID(),
 			"run_id":          runID,
 			"schema_version":  "v1",
@@ -100,10 +100,10 @@ func TestCrossTalk_MnemosClaimRoundTrip(t *testing.T) {
 		}},
 	}, http.StatusCreated)
 
-	resp := getJSON(t, fmt.Sprintf("%s/v1/events?run_id=%s", mnemosBaseURL(), runID))
-	events, ok := resp["events"].([]any)
-	if !ok || len(events) != 1 {
-		t.Fatalf("expected 1 event under %s, got %+v", runID, resp)
+	resp := getJSON(t, fmt.Sprintf("%s/v1/episodes?run_id=%s", mnemosBaseURL(), runID))
+	episodes, ok := resp["episodes"].([]any)
+	if !ok || len(episodes) != 1 {
+		t.Fatalf("expected 1 episode under %s, got %+v", runID, resp)
 	}
 }
 

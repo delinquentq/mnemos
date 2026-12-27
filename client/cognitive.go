@@ -122,7 +122,7 @@ func (c *Client) BeliefProvenance(ctx context.Context, claimID string) (json.Raw
 }
 
 // AnalogousClaims returns the claims most structurally analogous to a given one.
-// GET /v1/claims/{id}/analogous.
+// GET /v1/beliefs/{id}/analogous.
 func (c *Client) AnalogousClaims(ctx context.Context, claimID string, limit int) ([]Analogy, error) {
 	q := url.Values{}
 	if limit > 0 {

@@ -12,7 +12,7 @@ import (
 // novelty classification, and the decision browse surface over HTTP.
 
 // GetClaim fetches a single claim's full detail, or nil on 404.
-// GET /v1/claims/{id}.
+// GET /v1/beliefs/{id}.
 func (c *Client) GetClaim(ctx context.Context, claimID string) (*ClaimDetail, error) {
 	var out ClaimDetail
 	if err := c.do(ctx, http.MethodGet, "/v1/beliefs/"+url.PathEscape(claimID), nil, &out); err != nil {
@@ -26,7 +26,7 @@ func (c *Client) GetClaim(ctx context.Context, claimID string) (*ClaimDetail, er
 }
 
 // SetClaimLifecycle transitions a claim's lifecycle (candidate | promoted |
-// superseded). POST /v1/claims/{id}/lifecycle.
+// superseded). POST /v1/beliefs/{id}/lifecycle.
 func (c *Client) SetClaimLifecycle(ctx context.Context, claimID, lifecycle string) error {
 	body := map[string]string{"lifecycle": lifecycle}
 	return c.do(ctx, http.MethodPost, "/v1/beliefs/"+url.PathEscape(claimID)+"/lifecycle", body, nil)

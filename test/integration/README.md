@@ -41,8 +41,8 @@ MNEMOS_IMAGE=ghcr.io/klarlabs-studio/mnemos:dev \
 - `TestCrossTalk_IngestThenList` — chronos `POST /v1/ingest` →
   `GET /v1/signals?scope_id=…`. Asserts the HTTP contracts work;
   detection is async and may legitimately return zero rows.
-- `TestCrossTalk_MnemosClaimRoundTrip` — mnemos `POST /v1/events` →
-  `GET /v1/events?run_id=…`. Pins the persistence + tenant-filter
+- `TestCrossTalk_MnemosClaimRoundTrip` — mnemos `POST /v1/episodes` →
+  `GET /v1/episodes?run_id=…`. Pins the persistence + tenant-filter
   contract end-to-end.
 
 A failure here on a PR that touches either repo is the

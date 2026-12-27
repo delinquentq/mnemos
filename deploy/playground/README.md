@@ -50,11 +50,11 @@ Schedule a daily restart so state and token rotate:
 PLAYGROUND=https://playground.example.com   # the address you gave it
 TOKEN=$(curl -s $PLAYGROUND/token)
 
-# Append an event
-curl -sX POST $PLAYGROUND/v1/events \
+# Append an episode
+curl -sX POST $PLAYGROUND/v1/episodes \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"events":[{
+  -d '{"episodes":[{
     "id":"'$(uuidgen)'",
     "run_id":"playground-demo",
     "source_input_id":"playground-curl",
@@ -64,7 +64,7 @@ curl -sX POST $PLAYGROUND/v1/events \
   }]}'
 
 # Read it back
-curl -s "$PLAYGROUND/v1/events?run_id=playground-demo" -H "Authorization: Bearer $TOKEN"
+curl -s "$PLAYGROUND/v1/episodes?run_id=playground-demo" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Limits
