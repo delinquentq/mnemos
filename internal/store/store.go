@@ -79,6 +79,9 @@ type Conn struct {
 	// shipped provider sets it; callers still nil-check.
 	Dependencies ports.EventDependencyRepository
 
+	// Reset empties the brain in one step (#650).
+	Reset ports.MemoryResetter
+
 	// Raw is the provider's underlying handle (e.g. *sql.DB for
 	// SQLite/Postgres, an in-memory state struct for memory). It is
 	// nil-safe to ignore. Some call sites still issue raw SQL or

@@ -242,7 +242,7 @@ The thinking behind Mnemos, in plain language and in depth:
 | `mnemos query --hops <N> <question>` | Expand result claims by N supports/contradicts hops (max 5) |
 | `mnemos query --llm <question>` | Query with LLM-grounded answer generation |
 | `mnemos metrics` | Knowledge base statistics |
-| `mnemos audit [--include-embeddings]` | Export episodes, beliefs, evidence and associations as JSON. Decisions and their history are not in it yet (#637); for a full backup, copy the database |
+| `mnemos audit [--include-embeddings] [--no-references]` | Export knowledge as JSON: episodes, beliefs, evidence, associations, decisions with their links and history, actions, outcomes and expectations. `--no-references` leaves out the links, which can name private repositories, for a file that goes to somebody else. The file names what it leaves out. It is no backup, because nothing reads it back in: copy the database for that |
 | `mnemos resolve <winner> --over <loser> [--reason "..."]` | Resolve a contradiction: winner → resolved, loser → deprecated |
 | `mnemos resolve <new> --supersedes <old> [--reason "..."]` | Temporal supersession: close `old.valid_to` at `new.valid_from`. Old claim keeps its status — it remained true while it was true. |
 | `mnemos query --at YYYY-MM-DD "..."` | Point-in-time query against the temporal-validity layer |
@@ -252,8 +252,8 @@ The thinking behind Mnemos, in plain language and in depth:
 | `mnemos entities show <name\|id>` | Show one entity and the claims linked to it |
 | `mnemos entities merge <winner> <loser>` | Collapse one entity into another (manual canonicalisation) |
 | `mnemos extract-entities [--all]` | Backfill entity links for claims that predate the v0.9 prompt |
-| `mnemos reset [--keep-events] [--yes]` | Wipe claims/relationships/embeddings (events optional) |
-| `mnemos delete-claim <id>...` | Delete specific claims and their derived state |
+| `mnemos reset [--keep-events] [--yes]` | Wipe claims/relationships/embeddings (events optional), all of it or, on an error, nothing. What was recorded or learned beside them stays: decisions (without their links to claims), actions, outcomes, incidents, lessons, playbooks, shared schemas, entities and the working memory of agents. For an empty brain, start a new database |
+| `mnemos delete-claim <id>...` | Delete specific claims and their derived state. A decision that names one stays, without the link; its history shows the change. In a SQLite file the text is overwritten, in its search index and log too; while another program is reading, the log keeps it until the next deletion or until the last program closes the brain; copies from before 0.143.0 can stay in free space until `sqlite3 <file> VACUUM`. The episode the claim came from stays too (`delete-event`) |
 | `mnemos delete-event <id>...` | Delete events and cascade to derived claims |
 | `mnemos reembed [--force] [--dry-run]` | (Re)generate claim embeddings under the current embed config |
 | `mnemos recompute-trust` | Rebuild `trust_score` for every claim (confidence × corroboration × freshness) |
@@ -921,7 +921,7 @@ Tagged releases are published with GoReleaser via `.github/workflows/release.yml
 Each archive is attested and signed by the release workflow for its tag. Download the archive and `checksums.txt` into an empty folder (for releases after 0.141.0, also the archive's `.sigstore.json` bundle), then check any of these:
 
 ```bash
-V=0.142.0 A=darwin_arm64   # the version and platform you downloaded
+V=0.143.0 A=darwin_arm64   # the version and platform you downloaded
 
 # Checksum
 shasum -a 256 -c --ignore-missing checksums.txt

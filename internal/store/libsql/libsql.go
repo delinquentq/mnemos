@@ -84,6 +84,7 @@ func openProvider(ctx context.Context, dsn string) (*store.Conn, error) {
 
 	return &store.Conn{
 		Events:        sqlite.NewEventRepository(db),
+		Reset:         sqlite.NewDecisionRepository(db),
 		Claims:        sqlite.NewClaimRepository(db),
 		Relationships: sqlite.NewRelationshipRepository(db),
 		Embeddings:    sqlite.NewEmbeddingRepository(db),
@@ -103,9 +104,12 @@ func openProvider(ctx context.Context, dsn string) (*store.Conn, error) {
 		ClaimVersions: sqlite.NewClaimVersionRepository(db),
 		GlobalSchemas: sqlite.NewGlobalSchemaRepository(db),
 		Incidents:     sqlite.NewIncidentRepository(db),
+		Blocks:        sqlite.NewBlockRepository(db),
+		Expectations:  sqlite.NewExpectationRepository(db),
+		Journal:       sqlite.NewJournalRepository(db),
 		Dependencies:  sqlite.NewEventDependencyRepository(db),
 		Raw:           db,
-		Closer:        db.Close,
+		Closer:        func() error { return sqlite.Close(db) },
 	}, nil
 }
 
@@ -152,7 +156,11 @@ func translateDSN(dsn string) (string, error) {
 			ext := filepath.Ext(path)
 			path = strings.TrimSuffix(path, ext) + "_" + ns + ext
 		}
-		return "file:" + path, nil
+		// On every connection of the pool, as for SQLite. A server gets no such
+		// setting: it answers each statement on whichever connection it likes, so
+		// a PRAGMA sent once would hold for some statements and not for others.
+		// The deletes therefore name every table themselves.
+		return "file:" + path + "?_pragma=foreign_keys(1)&_pragma=secure_delete(1)", nil
 	}
 	// Remote form: pass through unchanged. The driver parses
 	// libsql://… directly.

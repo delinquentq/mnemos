@@ -43,7 +43,7 @@ func TestDecisionReferences_AcrossBackends(t *testing.T) {
 	pull := domain.Reference{Kind: domain.ReferencePullRequest, Ref: "o/r#1"}
 	upper := domain.Reference{Kind: domain.ReferenceADR, Ref: "o/r:docs/ADR.md"}
 	lower := domain.Reference{Kind: domain.ReferenceADR, Ref: "o/r:docs/adr.md"}
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			conn, refs := b.conn, b.conn.DecisionRefs
 			seedDecisions(t, conn, "dc-1", "dc-2")
@@ -126,7 +126,7 @@ func TestDecisionReferences_RefusedWhole(t *testing.T) {
 		}
 		return out
 	}
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			refs := b.conn.DecisionRefs
 			seedDecisions(t, b.conn, "dc-full")

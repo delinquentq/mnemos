@@ -910,12 +910,18 @@ func (r ClaimRepository) DeleteCascade(ctx context.Context, claimID string) erro
 	if _, err := tx.ExecContext(ctx, `DELETE FROM claim_expectations WHERE claim_id = ?`, claimID); err != nil {
 		return fmt.Errorf("delete claim_expectations: %w", err)
 	}
+	// Declared ON DELETE CASCADE, and named all the same: a libSQL connection
+	// does not enforce foreign keys, and the words of the text stayed (#647).
+	if _, err := tx.ExecContext(ctx, `DELETE FROM claim_tokens WHERE claim_id = ?`, claimID); err != nil {
+		return fmt.Errorf("delete claim_tokens: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM claims WHERE id = ?`, claimID); err != nil {
 		return fmt.Errorf("delete claim: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit claim delete tx: %w", err)
 	}
+	emptyLog(ctx, r.db)
 	return nil
 }
 
@@ -973,12 +979,20 @@ func (r ClaimRepository) DeleteAll(ctx context.Context) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM claim_feedback`); err != nil {
 		return fmt.Errorf("delete claim_feedback: %w", err)
 	}
+	// The table also holds the expectations of decisions, which stay.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM claim_expectations WHERE claim_id IN (SELECT id FROM claims)`); err != nil {
+		return fmt.Errorf("delete claim_expectations: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM claim_tokens`); err != nil {
+		return fmt.Errorf("delete claim_tokens: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM claims`); err != nil {
 		return fmt.Errorf("delete claims: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit claims delete-all tx: %w", err)
 	}
+	emptyLog(ctx, r.db)
 	return nil
 }
 

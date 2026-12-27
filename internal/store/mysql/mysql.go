@@ -180,6 +180,7 @@ func openProvider(ctx context.Context, dsn string) (*store.Conn, error) {
 
 	return &store.Conn{
 		Events:        EventRepository{db: db},
+		Reset:         DecisionRepository{db: db},
 		Claims:        ClaimRepository{db: db},
 		Relationships: RelationshipRepository{db: db},
 		Embeddings:    EmbeddingRepository{db: db},

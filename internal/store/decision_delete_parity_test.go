@@ -23,7 +23,7 @@ import (
 func TestDeleteDecision_AcrossBackends(t *testing.T) {
 	ctx := context.Background()
 	const id, other, text = "dc-remove-me", "dc-stay", "a-sentence-to-be-deleted"
-	for _, b := range decisionBackends(t) {
+	for _, b := range openBackends(t) {
 		t.Run(b.name, func(t *testing.T) {
 			conn, now := b.conn, time.Now().UTC().Truncate(time.Second)
 			must := func(err error) {

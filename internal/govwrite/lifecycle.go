@@ -8,6 +8,7 @@ import (
 
 	axidomain "go.klarlabs.de/axi/domain"
 
+	"go.klarlabs.de/mnemos/internal/attribution"
 	"go.klarlabs.de/mnemos/internal/clock"
 	"go.klarlabs.de/mnemos/internal/domain"
 	"go.klarlabs.de/mnemos/internal/ports"
@@ -212,7 +213,7 @@ func (e *PartialDeleteError) Is(target error) bool {
 //     the invariant the whole function exists for: from here on, whatever
 //     fails, no ACTIVE un-evidenced claim can survive.
 //  3. Strip the dependents (relationships, the claim embedding, then the
-//     entity links).
+//     entity links and the links from decisions).
 //  4. Delete the claim row (which cascades claim_evidence + status_history).
 //
 // Returns removed=false with a [PartialDeleteError] when step 4 fails: the
@@ -227,7 +228,7 @@ func (e *PartialDeleteError) Is(target error) bool {
 // and returned a PartialDeleteError. Extraction links entities for every claim
 // it emits, so that was the common case, not an edge one. Semantic dedupe hit
 // the identical constraint from the other direction and was fixed there first.
-func cascadeDeleteClaim(ctx context.Context, conn *store.Conn, claimID string) (removed bool, err error) {
+func cascadeDeleteClaim(ctx context.Context, conn *store.Conn, claimID string, by domain.WrittenBy) (removed bool, err error) {
 	existing, err := conn.Claims.ListByIDs(ctx, []string{claimID})
 	if err != nil {
 		return false, fmt.Errorf("read claim %s before delete: %w", claimID, err)
@@ -250,13 +251,22 @@ func cascadeDeleteClaim(ctx context.Context, conn *store.Conn, claimID string) (
 	if err := conn.Entities.UnlinkClaim(ctx, claimID); err != nil {
 		return false, &PartialDeleteError{ClaimID: claimID, Tombstoned: true, Err: fmt.Errorf("unlink entities: %w", err)}
 	}
+	// The same for the decisions that name it: they stay, without the link (#650).
+	if conn.Decisions != nil {
+		if err := conn.Decisions.UnlinkBelief(ctx, claimID, by); err != nil {
+			return false, &PartialDeleteError{ClaimID: claimID, Tombstoned: true, Err: err}
+		}
+	}
 	if err := conn.Claims.DeleteCascade(ctx, claimID); err != nil {
 		return false, &PartialDeleteError{ClaimID: claimID, Tombstoned: true, Err: err}
 	}
 	return true, nil
 }
 
-type deleteClaimCascadeInput struct{ ClaimID string }
+type deleteClaimCascadeInput struct {
+	ClaimID string
+	By      domain.WrittenBy
+}
 
 // deleteClaimCascadeResult is what the executor hands back. Removed=false is a
 // SUCCESSFUL execution that left a tombstone: the kernel records the evidence
@@ -282,7 +292,7 @@ func (e deleteClaimCascadeExecutor) Execute(ctx context.Context, input any, _ ax
 	if !ok {
 		return axidomain.ExecutionResult{}, nil, fmt.Errorf("delete_claim_cascade: unexpected input %T", input)
 	}
-	removed, err := cascadeDeleteClaim(ctx, e.conn, in.ClaimID)
+	removed, err := cascadeDeleteClaim(ctx, e.conn, in.ClaimID, in.By)
 	var partial *PartialDeleteError
 	switch {
 	case err != nil && errors.As(err, &partial) && partial.Tombstoned:
@@ -317,7 +327,7 @@ func (e deleteClaimCascadeExecutor) Execute(ctx context.Context, input any, _ ax
 // naming the tombstoned id; the action is idempotent, so re-running it once the
 // fault clears completes the delete.
 func (w *Writer) DeleteClaimCascade(ctx context.Context, claimID string) error {
-	res, err := dispatch[deleteClaimCascadeResult](ctx, w, actionDeleteClaimCascade, deleteClaimCascadeInput{ClaimID: claimID})
+	res, err := dispatch[deleteClaimCascadeResult](ctx, w, actionDeleteClaimCascade, deleteClaimCascadeInput{ClaimID: claimID, By: attribution.From(ctx, "")})
 	if err != nil {
 		return err
 	}
@@ -329,7 +339,10 @@ func (w *Writer) DeleteClaimCascade(ctx context.Context, claimID string) error {
 
 // --- Delete event cascade ---
 
-type deleteEventCascadeInput struct{ EventID string }
+type deleteEventCascadeInput struct {
+	EventID string
+	By      domain.WrittenBy
+}
 
 type deleteEventCascadeExecutor struct{ conn *store.Conn }
 
@@ -373,7 +386,7 @@ func (e deleteEventCascadeExecutor) Execute(ctx context.Context, input any, _ ax
 			kept = append(kept, c.ID)
 			continue
 		}
-		removed, err := cascadeDeleteClaim(ctx, e.conn, c.ID)
+		removed, err := cascadeDeleteClaim(ctx, e.conn, c.ID, in.By)
 		if err != nil {
 			return axidomain.ExecutionResult{}, nil, fmt.Errorf("cascade event %s: %w", in.EventID, err)
 		}
@@ -445,7 +458,7 @@ func rescoreKept(ctx context.Context, conn *store.Conn, claimIDs []string) error
 // link; only claims left with no evidence at all are deleted (each fully
 // cascaded). Returns the number of claims deleted.
 func (w *Writer) DeleteEventCascade(ctx context.Context, eventID string) (int, error) {
-	return dispatch[int](ctx, w, actionDeleteEventCascade, deleteEventCascadeInput{EventID: eventID})
+	return dispatch[int](ctx, w, actionDeleteEventCascade, deleteEventCascadeInput{EventID: eventID, By: attribution.From(ctx, "")})
 }
 
 // --- Delete single event ---
@@ -492,14 +505,16 @@ type ResetCounts struct {
 	Events        int64
 }
 
-type resetInput struct{ KeepEvents bool }
+type resetInput struct {
+	KeepEvents bool
+	By         domain.WrittenBy
+}
 
 type resetExecutor struct{ conn *store.Conn }
 
-// Execute reads the pre-purge counts, then deletes all derived memory
-// state through the port-typed DeleteAll methods. Order matters under FK
-// enforcement: relationships and embeddings (which reference claims /
-// events) go first, claims (including claim_evidence) next, events last.
+// Execute reads the counts, then lets the store remove everything or nothing.
+// It used to be one delete after another: one that failed left a brain without
+// its associations and embeddings (#650).
 func (e resetExecutor) Execute(ctx context.Context, input any, _ axidomain.CapabilityInvoker) (axidomain.ExecutionResult, []axidomain.EvidenceRecord, error) {
 	in, ok := payload[resetInput](input)
 	if !ok {
@@ -533,19 +548,8 @@ func (e resetExecutor) Execute(ctx context.Context, input any, _ axidomain.Capab
 		}
 	}
 
-	if err := conn.Relationships.DeleteAll(ctx); err != nil {
-		return axidomain.ExecutionResult{}, nil, fmt.Errorf("delete relationships: %w", err)
-	}
-	if err := conn.Embeddings.DeleteAll(ctx); err != nil {
-		return axidomain.ExecutionResult{}, nil, fmt.Errorf("delete embeddings: %w", err)
-	}
-	if err := conn.Claims.DeleteAll(ctx); err != nil {
-		return axidomain.ExecutionResult{}, nil, fmt.Errorf("delete claims: %w", err)
-	}
-	if !in.KeepEvents {
-		if err := conn.Events.DeleteAll(ctx); err != nil {
-			return axidomain.ExecutionResult{}, nil, fmt.Errorf("delete events: %w", err)
-		}
+	if err := conn.Reset.ResetMemory(ctx, in.KeepEvents, in.By); err != nil {
+		return axidomain.ExecutionResult{}, nil, err
 	}
 	return axidomain.ExecutionResult{
 		Data:    counts,
@@ -561,5 +565,5 @@ func (e resetExecutor) Execute(ctx context.Context, input any, _ axidomain.Capab
 // embeddings, and — unless keepEvents — events) as one governed, audited
 // action. Returns the counts removed for the operator-facing summary.
 func (w *Writer) Reset(ctx context.Context, keepEvents bool) (ResetCounts, error) {
-	return dispatch[ResetCounts](ctx, w, actionReset, resetInput{KeepEvents: keepEvents})
+	return dispatch[ResetCounts](ctx, w, actionReset, resetInput{KeepEvents: keepEvents, By: attribution.From(ctx, "")})
 }

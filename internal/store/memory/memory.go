@@ -80,6 +80,7 @@ func openProvider(_ context.Context, dsn string) (*store.Conn, error) {
 	st := newState()
 	return &store.Conn{
 		Events:        EventRepository{state: st},
+		Reset:         DecisionRepository{state: st},
 		Claims:        ClaimRepository{state: st},
 		Relationships: RelationshipRepository{state: st},
 		Embeddings:    EmbeddingRepository{state: st},

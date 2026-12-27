@@ -987,7 +987,19 @@ type DecisionRepository interface {
 	CountAll(ctx context.Context) (int64, error)
 	DeleteAll(ctx context.Context) error
 	AppendBeliefs(ctx context.Context, decisionID string, claimIDs []string) error
+	// UnlinkBelief removes a belief from every decision that names it, as a
+	// change of each decision by by. Naming none is success. The belief can only
+	// be deleted afterwards: the link is a foreign key (#650).
+	UnlinkBelief(ctx context.Context, claimID string, by domain.WrittenBy) error
 	ListBeliefs(ctx context.Context, decisionID string) ([]string, error)
+}
+
+// MemoryResetter empties a brain of its beliefs, associations, embeddings and
+// episodes. Decisions stay and lose their links to beliefs, as a change by by.
+type MemoryResetter interface {
+	// ResetMemory removes everything or, on any error, nothing. keepEvents
+	// leaves the episodes.
+	ResetMemory(ctx context.Context, keepEvents bool, by domain.WrittenBy) error
 }
 
 // DecisionReferenceRepository keeps which task, pull request, commit or ADR a

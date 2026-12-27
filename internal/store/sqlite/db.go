@@ -53,6 +53,10 @@ func open(path string) (*sql.DB, error) {
 	//   journal_mode=WAL: lets readers and a single writer coexist;
 	//     without it the whole file serialises and concurrent token
 	//     issuance fails with SQLITE_BUSY.
+	//   secure_delete=ON: overwrite what is deleted or moved. Deleted text
+	//     would otherwise stay readable in the file (#651). It has to hold for
+	//     every write: changing a row leaves a copy that no later deletion
+	//     finds. Not measurable in normal use.
 	//   busy_timeout=5000: wait up to 5s for the writer lock before
 	//     returning SQLITE_BUSY. Friendlier than immediate failure
 	//     for short bursts of contention.
@@ -82,7 +86,7 @@ func open(path string) (*sql.DB, error) {
 // embedding (#450) made that routine: the next Remember's claim upsert
 // collided with the previous one's vector writes.
 func dsnFor(path string) string {
-	return path + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_txlock=immediate"
+	return path + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=secure_delete(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
 }
 
 // Bootstrap applies the SQLite schema and runs migrations against
@@ -957,7 +961,11 @@ CREATE TABLE IF NOT EXISTS relate_token_state (
 // came later in the same unreleased generation; as a new table it needs no bump.
 // v43 (#633, ADR 0051) adds decision_refs and decision_ref_history with their
 // indexes (CREATE TABLE/INDEX IF NOT EXISTS): the work a decision belongs to.
-const currentSchemaVersion = 43
+// v44 (#647) removes the words of beliefs that no longer exist. A libSQL
+// connection does not enforce foreign keys, so deletes left them behind. It also
+// makes the search index remove deleted entries at once, and removes those that
+// earlier deletions only marked (#651).
+const currentSchemaVersion = 44
 
 // addMissingColumn declares one defensive column-add. Each entry is
 // idempotent: if the column already exists in the table we skip it,
@@ -1219,6 +1227,22 @@ INSERT INTO claims_fts(claim_id, text) SELECT id, text FROM claims;
 		// triggers' back, so the rowid maps no longer describe them.
 		if err := reconcileFTSMaps(db); err != nil {
 			return err
+		}
+	}
+
+	if userVersion < 44 {
+		if _, err := db.Exec(`DELETE FROM claim_tokens WHERE claim_id NOT IN (SELECT id FROM claims)`); err != nil {
+			return fmt.Errorf("remove words of deleted claims: %w", err)
+		}
+		for _, table := range []string{"claims_fts", "events_fts"} {
+			for _, stmt := range []string{
+				"INSERT INTO " + table + "(" + table + ", rank) VALUES('secure-delete', 1)",
+				"INSERT INTO " + table + "(" + table + ") VALUES('optimize')",
+			} {
+				if _, err := db.Exec(stmt); err != nil {
+					return fmt.Errorf("remove deleted words from %s: %w", table, err)
+				}
+			}
 		}
 	}
 

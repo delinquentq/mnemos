@@ -77,6 +77,17 @@ func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domai
 		return false, fmt.Errorf("begin decision change: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if again, err := r.changeIn(ctx, tx, id, kind, by, next); err != nil {
+		return again, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("commit decision change: %w", err)
+	}
+	return false, nil
+}
+
+// changeIn is one decision's change inside tx.
+func (r DecisionRepository) changeIn(ctx context.Context, tx *sql.Tx, id string, kind domain.DecisionChange, by domain.WrittenBy, next func(current *domain.Decision) (domain.Decision, error)) (again bool, err error) {
 	q := r.q.WithTx(tx)
 
 	var current *domain.Decision
@@ -101,13 +112,15 @@ func (r DecisionRepository) tryChange(ctx context.Context, id string, kind domai
 	if err := saveDecision(ctx, q, after); err != nil {
 		return true, err
 	}
+	for _, belief := range domain.BeliefsDropped(current, after) {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM decision_beliefs WHERE decision_id = ? AND claim_id = ?`, id, belief); err != nil {
+			return false, fmt.Errorf("unlink belief: %w", err)
+		}
+	}
 	for _, v := range versions {
 		if err := appendDecisionVersion(ctx, q, v); err != nil {
 			return true, err // the number is taken, or the last attempt reports why not
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		return false, fmt.Errorf("commit decision change: %w", err)
 	}
 	return false, nil
 }

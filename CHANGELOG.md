@@ -8,6 +8,46 @@ notable changes.
 
 ## [Unreleased]
 
+## [0.143.0] — 2026-12-27
+
+Deleting now does what it says: a belief can be deleted when a decision names it, `mnemos reset`
+removes everything or nothing, and in a SQLite brain the text leaves the file too. The audit export
+holds decisions.
+
+**Before you upgrade, make a copy of the brain** (SQLite: `sqlite3 <brain.db> ".backup before.db"`).
+The schema goes from v43 to v44 the first time this version opens it, also for a read. mnemos
+0.142.0 and 0.141.1 can go on using the same brain, on SQLite, Postgres and MySQL. In a SQLite
+file, text that they delete or replace is not overwritten; `VACUUM` clears that. SQLite programs older than 3.42 can no longer read
+the search index.
+
+### Fixed
+
+- **A belief that a decision names can be deleted (#650).** `mnemos delete-claim`, `delete-event`
+  and `reset` failed on it. The decision stays and loses the link, also among its refuted beliefs;
+  its history shows who removed it and when.
+- **`mnemos reset` removes everything or nothing (#650).** It used to stop with the associations
+  and embeddings gone and the beliefs still there. The question before it, the help and the README
+  now name what stays: decisions, actions, outcomes, incidents, lessons, playbooks, shared schemas,
+  entities and the working memory of agents.
+- **SQLite: deleted text leaves the database file too (#651).** Words of deleted beliefs and
+  episodes stayed in the search index, in free space and in the log. The first open cleans the
+  search index of an older brain; `sqlite3 <brain.db> VACUUM` clears older copies in free space.
+  A deletion does not wait for a program that is reading the brain. While one is, the log keeps
+  the text until the next deletion or until the last program closes the brain, and mnemos warns.
+- **libSQL: deleting a belief removes its words (#647).** They stayed in the index for related
+  beliefs. The first open removes what is left from before. A local libSQL file now enforces
+  foreign keys.
+- **libSQL offers expected outcomes, working memory and the journal (#645).** Their tables were
+  there, but a decision's expected outcome was refused. MySQL still holds none.
+- Deleting all beliefs removes their expected outcomes too. Those of decisions stay.
+
+### Changed for clients
+
+- **`mnemos audit` exports decisions (#637)** with their links, history, expected outcome and
+  outcome, and also actions, outcomes and expectations. `--no-references` leaves the links out,
+  for a file that goes to somebody else. The file is now `audit.v3`: nothing of v2 changed, four
+  lists are new, and `left_out` names what is not in it.
+
 ## [0.142.0] — 2026-12-26
 
 A decision now has a history: mnemos keeps every version of it, who wrote it and when. It can be

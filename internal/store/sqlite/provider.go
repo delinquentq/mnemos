@@ -39,6 +39,7 @@ func openProvider(_ context.Context, dsn string) (*store.Conn, error) {
 	}
 	return &store.Conn{
 		Events:        NewEventRepository(db),
+		Reset:         NewDecisionRepository(db),
 		Claims:        NewClaimRepository(db),
 		Relationships: NewRelationshipRepository(db),
 		Embeddings:    NewEmbeddingRepository(db),
@@ -63,7 +64,7 @@ func openProvider(_ context.Context, dsn string) (*store.Conn, error) {
 		Expectations:  NewExpectationRepository(db),
 		GlobalSchemas: NewGlobalSchemaRepository(db),
 		Raw:           db,
-		Closer:        db.Close,
+		Closer:        func() error { return Close(db) },
 	}, nil
 }
 

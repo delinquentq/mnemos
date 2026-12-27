@@ -319,6 +319,7 @@ func openSharedTenantConn(ctx context.Context, parsed DSN) (*store.Conn, error) 
 func newStoreConn(db pgQuerier, ns string, vectorEnabled bool, raw any, closer func() error) *store.Conn {
 	return &store.Conn{
 		Events:        EventRepository{db: db, ns: ns},
+		Reset:         DecisionRepository{db: db, ns: ns},
 		Claims:        ClaimRepository{db: db, ns: ns},
 		Relationships: RelationshipRepository{db: db, ns: ns},
 		Embeddings:    EmbeddingRepository{db: db, ns: ns, vectorEnabled: vectorEnabled},
