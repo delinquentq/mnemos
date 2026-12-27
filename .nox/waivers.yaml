@@ -18,7 +18,7 @@
 # rule raises in a file.
 #
 # nox gives findings with the same message in one file the same fingerprint.
-# `places:` then says how many findings the waiver decides; one more fails the
+# `places:` then says how many findings each of them stands for; one more fails the
 # test and the gate.
 #
 # Paths are listed one by one, not globbed: a new file that trips a rule needs

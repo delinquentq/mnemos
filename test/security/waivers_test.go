@@ -27,8 +27,8 @@ type waiver struct {
 	// rules and paths, and is owned by this waiver alone: a broader waiver on
 	// the same rule and file does not also cover it.
 	Fingerprints []string `yaml:"fingerprints"`
-	// Places is how many findings the listed fingerprints stand for, when that
-	// is more than one each: nox gives findings with the same message in one
+	// Places is how many findings each listed fingerprint stands for, when that
+	// is more than one: nox gives findings with the same message in one
 	// file the same fingerprint. One more needs its own decision.
 	Places  int    `yaml:"places"`
 	Owner   string `yaml:"owner"`
@@ -168,17 +168,14 @@ func checkWaivers(waivers []waiver, entries []baselineEntry, now time.Time) []st
 		}
 	}
 	for _, w := range waivers {
-		decided, found := w.Places, 0
-		if decided == 0 {
-			decided = len(w.Fingerprints)
+		if w.Places > 0 && len(w.Fingerprints) == 0 {
+			errorf("waiver %q sets places without a fingerprint they belong to", w.ID)
 		}
+		decided := max(w.Places, 1)
 		for _, fp := range w.Fingerprints {
-			found += places[fp]
-		}
-		if found != decided {
-			errorf("waiver %q decides %d place(s), the baseline holds %d: decide the difference and set places", w.ID, decided, found)
-		}
-		for _, fp := range w.Fingerprints {
+			if places[fp] > 0 && places[fp] != decided {
+				errorf("waiver %q decides %d place(s) of fingerprint %s, the baseline holds %d: decide the difference and set places", w.ID, decided, fp, places[fp])
+			}
 			e, ok := byFingerprint[fp]
 			switch {
 			case !ok:
@@ -238,10 +235,12 @@ func TestNoxWaivers_CheckRejectsEachFailureMode(t *testing.T) {
 		"entry claimed by a narrow and a broad waiver": {[]waiver{good, narrow("n", "f1")}, []baselineEntry{entry}},
 		// One more place with an accepted fingerprint is not accepted by it.
 		"repeated place under a broad waiver": {[]waiver{good}, []baselineEntry{entry, entry}},
-		"count below its fingerprints": {[]waiver{func() waiver { w := narrow("n", "f1", "f2"); w.Places = 1; return w }()},
-			[]baselineEntry{entry, {Fingerprint: "f2", RuleID: "R", FilePath: "a.go"}}},
-		"undecided place":    {[]waiver{narrow("n", "f1")}, []baselineEntry{entry, entry}},
-		"place that is gone": {[]waiver{func() waiver { w := narrow("n", "f1"); w.Places = 2; return w }()}, []baselineEntry{entry}},
+		// The number holds for each fingerprint, so one cannot make up for another.
+		"one number for the sum of two fingerprints": {[]waiver{func() waiver { w := narrow("n", "f1", "f2"); w.Places = 3; return w }()},
+			[]baselineEntry{entry, entry, {Fingerprint: "f2", RuleID: "R", FilePath: "a.go"}}},
+		"number without a fingerprint": {mutate(func(w *waiver) { w.Places = 1 }), []baselineEntry{entry}},
+		"undecided place":              {[]waiver{narrow("n", "f1")}, []baselineEntry{entry, entry}},
+		"place that is gone":           {[]waiver{func() waiver { w := narrow("n", "f1"); w.Places = 2; return w }()}, []baselineEntry{entry}},
 		// Two waivers listing one fingerprint leave its owner undecided.
 		"fingerprint listed twice": {[]waiver{narrow("n", "f1"), narrow("m", "f1")}, []baselineEntry{entry}},
 	}

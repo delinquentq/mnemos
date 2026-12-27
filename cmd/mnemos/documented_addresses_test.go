@@ -33,6 +33,9 @@ var otherAddresses = map[string][]string{
 
 var address = regexp.MustCompile(`(/api|mnemos)?(/v1/[a-z][a-zA-Z0-9_/{}.-]*)`)
 
+// named is the address a match stands for, without the full stop of a sentence.
+func named(match string) string { return strings.TrimRight(match, ".") }
+
 // Every address the documents, the client and the smoke test name must be one
 // the server registers, so a rename fails here and not at a reader's or in the
 // weekly integration run. Below a resource (/v1/beliefs/{id}/…) the handler
@@ -44,7 +47,7 @@ func TestDocumentedAddressesAreServed(t *testing.T) {
 		_, pattern := routes.Handler(httptest.NewRequest(http.MethodGet, path, nil))
 		return pattern != "/"
 	}
-	if !served("/v1/episodes") || served("/v1/events") {
+	if !served("/v1/episodes") || served("/v1/events") || served(named("/v1/metrics/")) || !served(named("/v1/metrics.")) {
 		t.Fatal("the check cannot tell a served address from an unknown one")
 	}
 	root, checked := filepath.Join("..", ".."), 0
@@ -70,7 +73,7 @@ func TestDocumentedAddressesAreServed(t *testing.T) {
 					continue
 				}
 				checked++
-				if path := strings.TrimRight(match[2], "./"); !served(path) {
+				if path := named(match[2]); !served(path) {
 					t.Errorf("%s:%d: the server has no %s", file, i+1, path)
 				}
 			}
@@ -87,6 +90,9 @@ func TestDocumentedAddressesAreServed(t *testing.T) {
 				if file == "docs/adr" || file == "docs/notes" || entry.Name() == "node_modules" || entry.Name() == "__pycache__" {
 					return filepath.SkipDir
 				}
+				return nil
+			}
+			if !entry.Type().IsRegular() {
 				return nil
 			}
 			switch filepath.Ext(file) {
