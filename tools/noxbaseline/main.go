@@ -1,4 +1,4 @@
-// Command noxgate rewrites .nox/baseline.json to exactly the current findings
+// Command noxbaseline rewrites .nox/baseline.json to exactly the current findings
 // of a nox scan: it drops entries whose finding is gone, adds new ones and keeps
 // each surviving entry's original record. Findings that share a fingerprint get
 // one entry each. What blocks a push is decided by nox ci-gate, not here.
@@ -45,7 +45,7 @@ func main() {
 	baselinePath := flag.String("baseline", ".nox/baseline.json", "baseline file")
 	flag.Parse()
 	if err := run(*findingsPath, *baselinePath); err != nil {
-		fmt.Fprintln(os.Stderr, "noxgate:", err)
+		fmt.Fprintln(os.Stderr, "noxbaseline:", err)
 		os.Exit(1)
 	}
 }

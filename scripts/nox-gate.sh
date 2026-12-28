@@ -54,7 +54,7 @@ tar -xzf "$archive" -C "$work" nox
 [ -s "$work/out/findings.json" ] || { echo "nox-gate: scan produced no findings.json" >&2; exit 1; }
 
 if [ "${NOX_GATE_WRITE_BASELINE:-}" = "1" ]; then
-  go run ./tools/noxgate -findings "$work/out/findings.json"
+  go run ./tools/noxbaseline -findings "$work/out/findings.json"
   echo "nox-gate: baseline rewritten; cover any new entry in .nox/waivers.yaml"
 else
   # nox's own gate decides, as in the shared go-ci workflow. It also fails when
