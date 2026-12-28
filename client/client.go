@@ -59,8 +59,8 @@ func tenantFromContext(ctx context.Context) string {
 //
 // The fluent surface groups every endpoint under a resource accessor:
 //
-//	c.Events().List(ctx)                       // GET  /v1/events
-//	c.Events().Append(ctx, events)             // POST /v1/events
+//	c.Events().List(ctx)                       // GET  /v1/episodes
+//	c.Events().Append(ctx, events)             // POST /v1/episodes
 //	c.Claims().Type("decision").Limit(25).List(ctx)
 //	c.Claims().Append(ctx, claims, evidence)
 //	c.Relationships().Type("contradicts").List(ctx)
@@ -211,13 +211,13 @@ func (c *Client) Metrics(ctx context.Context) (*MetricsResponse, error) {
 	return &out, nil
 }
 
-// Events returns a fluent builder for the /v1/events endpoint.
+// Events returns a fluent builder for the /v1/episodes endpoint.
 func (c *Client) Events() *EventsBuilder { return &EventsBuilder{c: c} }
 
-// Claims returns a fluent builder for the /v1/claims endpoint.
+// Claims returns a fluent builder for the /v1/beliefs endpoint.
 func (c *Client) Claims() *ClaimsBuilder { return &ClaimsBuilder{c: c} }
 
-// Relationships returns a fluent builder for the /v1/relationships endpoint.
+// Relationships returns a fluent builder for the /v1/associations endpoint.
 func (c *Client) Relationships() *RelationshipsBuilder { return &RelationshipsBuilder{c: c} }
 
 // Embeddings returns a fluent builder for the /v1/embeddings endpoint.
@@ -381,7 +381,7 @@ func (c *Client) Context(ctx context.Context, runID string, opts ContextOptions)
 
 // SetExpectation attaches (or replaces) a structured forward expectation on a
 // claim: its value should land within tolerance of predicted by horizon. Pass a
-// zero horizon to leave it open-ended. POST /v1/claims/{id}/expectation.
+// zero horizon to leave it open-ended. POST /v1/beliefs/{id}/expectation.
 func (c *Client) SetExpectation(ctx context.Context, claimID string, predicted, tolerance float64, horizon time.Time) (*Expectation, error) {
 	body := map[string]any{"predicted": predicted, "tolerance": tolerance}
 	if !horizon.IsZero() {
@@ -396,7 +396,7 @@ func (c *Client) SetExpectation(ctx context.Context, claimID string, predicted, 
 
 // RecordObservation records the observed value against a claim's expectation, so
 // the nightly consolidate can reconcile it into a validates/refutes verdict.
-// POST /v1/claims/{id}/observation.
+// POST /v1/beliefs/{id}/observation.
 func (c *Client) RecordObservation(ctx context.Context, claimID string, observed float64) (*Expectation, error) {
 	var out Expectation
 	if err := c.do(ctx, http.MethodPost, "/v1/beliefs/"+url.PathEscape(claimID)+"/observation", map[string]any{"observed": observed}, &out); err != nil {
@@ -406,7 +406,7 @@ func (c *Client) RecordObservation(ctx context.Context, claimID string, observed
 }
 
 // Expectation returns a claim's forward expectation (predicted vs observed), or
-// nil when none is set. GET /v1/claims/{id}/expectation.
+// nil when none is set. GET /v1/beliefs/{id}/expectation.
 func (c *Client) Expectation(ctx context.Context, claimID string) (*Expectation, error) {
 	var out Expectation
 	if err := c.do(ctx, http.MethodGet, "/v1/beliefs/"+url.PathEscape(claimID)+"/expectation", nil, &out); err != nil {

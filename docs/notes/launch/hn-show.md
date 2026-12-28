@@ -20,7 +20,7 @@ Hey HN,
 
 Mnemos is an open-source memory layer for AI apps. Designed for the case where your customer data can't leave your servers — regulated industry, on-prem, air-gapped, or just "we don't trust someone else's cloud with our agent's memory."
 
-There's no SDK to install. The whole simple-case API is two HTTP calls (POST /v1/events to remember, GET /v1/events?run_id=… to recall). I wrote it that way deliberately: every language already has an HTTP client, and "pip install mnemos" would lock you into my opinionated wrapper for something that's already five lines.
+There's no SDK to install. The whole simple-case API is two HTTP calls (POST /v1/episodes to remember, GET /v1/episodes?run_id=… to recall). I wrote it that way deliberately: every language already has an HTTP client, and "pip install mnemos" would lock you into my opinionated wrapper for something that's already five lines.
 
 What I think makes it interesting beyond "another self-hosted memory store":
 

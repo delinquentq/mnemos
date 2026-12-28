@@ -82,14 +82,14 @@ func TestCrossTalk_IngestThenList(t *testing.T) {
 }
 
 // TestCrossTalk_MnemosClaimRoundTrip pins the mnemos write+read
-// path. Appends an event + claim, then reads the claims list back
-// and verifies the seeded row surfaces.
+// path. Appends an episode, then reads its run back and verifies the
+// seeded row surfaces.
 func TestCrossTalk_MnemosClaimRoundTrip(t *testing.T) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	runID := "integration:" + newUUID()
 
-	postJSON(t, mnemosBaseURL()+"/v1/events", map[string]any{
-		"events": []map[string]any{{
+	postJSON(t, mnemosBaseURL()+"/v1/episodes", map[string]any{
+		"episodes": []map[string]any{{
 			"id":              "ev_smoke_" + newUUID(),
 			"run_id":          runID,
 			"schema_version":  "v1",
@@ -100,10 +100,10 @@ func TestCrossTalk_MnemosClaimRoundTrip(t *testing.T) {
 		}},
 	}, http.StatusCreated)
 
-	resp := getJSON(t, fmt.Sprintf("%s/v1/events?run_id=%s", mnemosBaseURL(), runID))
-	events, ok := resp["events"].([]any)
-	if !ok || len(events) != 1 {
-		t.Fatalf("expected 1 event under %s, got %+v", runID, resp)
+	resp := getJSON(t, fmt.Sprintf("%s/v1/episodes?run_id=%s", mnemosBaseURL(), runID))
+	episodes, ok := resp["episodes"].([]any)
+	if !ok || len(episodes) != 1 {
+		t.Fatalf("expected 1 episode under %s, got %+v", runID, resp)
 	}
 }
 
@@ -144,11 +144,7 @@ func postJSON(t *testing.T, url string, body any, expectStatus int) {
 		t.Fatalf("build POST %s: %v", url, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if strings.HasPrefix(url, mnemosBaseURL()) {
-		if tok := mnemosIntegrationToken(t); tok != "" {
-			req.Header.Set("Authorization", "Bearer "+tok)
-		}
-	}
+	authorize(t, req)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("POST %s: %v", url, err)
@@ -162,9 +158,9 @@ func postJSON(t *testing.T, url string, body any, expectStatus int) {
 
 // mnemosIntegrationToken mints a wildcard-scope agent JWT against the
 // shared MNEMOS_JWT_SECRET the docker-compose stack uses, so the
-// smoke test can hit authenticated POST endpoints without standing up
+// smoke test can hit authenticated endpoints without standing up
 // a user + token issuance pipeline. Returns "" when the secret env
-// isn't set (smoke test reads stay unauthenticated either way).
+// isn't set.
 //
 // mnemos serve loads MNEMOS_JWT_SECRET as a hex-encoded byte string;
 // the smoke test decodes here so the issuer signs with the same raw
@@ -191,9 +187,26 @@ func mnemosIntegrationToken(t *testing.T) string {
 	return tok
 }
 
+// authorize adds the token to a request to mnemos, which every /v1 request
+// needs, reads included.
+func authorize(t *testing.T, req *http.Request) {
+	t.Helper()
+	if !strings.HasPrefix(req.URL.String(), mnemosBaseURL()) {
+		return
+	}
+	if tok := mnemosIntegrationToken(t); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+}
+
 func getJSON(t *testing.T, url string) map[string]any {
 	t.Helper()
-	resp, err := http.Get(url)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatalf("build GET %s: %v", url, err)
+	}
+	authorize(t, req)
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("GET %s: %v", url, err)
 	}

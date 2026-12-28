@@ -14,12 +14,14 @@
 # Deploy:
 #   1. Point a DNS record of your own domain at this host.
 #   2. Provide TLS via your reverse proxy / Caddy / Cloudflare.
-#   3. docker compose -f deploy/playground/docker-compose.yml up -d
+#   3. Write MNEMOS_JWT_SECRET and MNEMOS_TAG to deploy/playground/.env (see
+#      README.md), then
+#      docker compose -f deploy/playground/docker-compose.yml up -d
 #   4. Schedule a daily restart (cron/systemd/k8s cronjob).
 
 services:
   mnemos:
-    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:-0.13.0}
+    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:?set MNEMOS_TAG to the release to run}
     mem_limit: 1g
     cpus: 1.0
     environment:
@@ -42,7 +44,7 @@ services:
   # volume so nginx can serve it from /token. Token rotates on
   # container restart (i.e., daily if you scheduled a restart).
   token-mint:
-    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:-0.13.0}
+    image: ghcr.io/klarlabs-studio/mnemos:${MNEMOS_TAG:?set MNEMOS_TAG to the release to run}
     mem_limit: 256m
     cpus: 0.5
     depends_on:

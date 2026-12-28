@@ -1,7 +1,10 @@
 version: "2"
 
 run:
-  timeout: 5m
+  # A limit against a hang, not against a busy machine. 5m lost twice in the
+  # push gate (2026-12-28): 0 issues found, but 8m28s at ~6.5x CPU
+  # oversubscription. Same reasoning as -timeout for the tests in .warden.yaml.
+  timeout: 20m
 
 linters:
   # Org engineering bar (klarlabs-studio golangci.reference.yml) merged with

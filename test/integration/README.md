@@ -7,6 +7,8 @@ to hit a live service.
 ## Run it
 
 ```sh
+export MNEMOS_JWT_SECRET=$(openssl rand -hex 32)   # the service and the tests share it
+export MNEMOS_IMAGE=ghcr.io/klarlabs-studio/mnemos:<release>   # or a local build
 docker compose -f test/integration/docker-compose.yml up -d
 go test -tags=integration ./test/integration/...
 docker compose -f test/integration/docker-compose.yml down -v
@@ -22,8 +24,9 @@ hosted instance without code changes:
 
 ## Image overrides
 
-Compose pulls the released images from GHCR by default. Override
-when iterating on a local build:
+`MNEMOS_IMAGE` has no default, so the stack never tests an old version
+unnoticed; the weekly run takes the newest release. To test local builds of
+both:
 
 ```sh
 CHRONOS_IMAGE=ghcr.io/felixgeelhaar/chronos:dev \
@@ -38,8 +41,8 @@ MNEMOS_IMAGE=ghcr.io/klarlabs-studio/mnemos:dev \
 - `TestCrossTalk_IngestThenList` — chronos `POST /v1/ingest` →
   `GET /v1/signals?scope_id=…`. Asserts the HTTP contracts work;
   detection is async and may legitimately return zero rows.
-- `TestCrossTalk_MnemosClaimRoundTrip` — mnemos `POST /v1/events` →
-  `GET /v1/events?run_id=…`. Pins the persistence + tenant-filter
+- `TestCrossTalk_MnemosClaimRoundTrip` — mnemos `POST /v1/episodes` →
+  `GET /v1/episodes?run_id=…`. Pins the persistence + tenant-filter
   contract end-to-end.
 
 A failure here on a PR that touches either repo is the

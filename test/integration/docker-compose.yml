@@ -13,9 +13,9 @@
 # into per-service named volumes so a `docker compose down -v` returns
 # the stack to a known-empty state.
 #
-# Image pull strategy: by default both services come from GHCR
-# (released images). Set CHRONOS_IMAGE / MNEMOS_IMAGE in the
-# environment to point at a local build when developing.
+# MNEMOS_IMAGE names the Mnemos to test: a release from GHCR or a local build.
+# There is no default, because it would grow old unnoticed. CI takes the newest
+# release. chronos comes from GHCR unless CHRONOS_IMAGE is set.
 
 version: "3.9"
 
@@ -42,7 +42,7 @@ services:
     # from the runner host instead.
 
   mnemos:
-    image: ${MNEMOS_IMAGE:-ghcr.io/klarlabs-studio/mnemos:0.132.1}
+    image: ${MNEMOS_IMAGE:?set MNEMOS_IMAGE to the image to test, see test/integration/README.md}
     mem_limit: 512m
     cpus: 1.0
     container_name: mnemos-integration
@@ -52,13 +52,11 @@ services:
       MNEMOS_DB_URL: "memory://?namespace=integration"
       MNEMOS_HTTP_HOST: "0.0.0.0"
       MNEMOS_HTTP_PORT: "7777"
-      # Fixed JWT secret for the smoke test so it can mint a wildcard-
-      # scope agent token client-side and POST authenticated writes
-      # without a real user/token provisioning pipeline. mnemos expects
-      # hex-encoded; this is sha256("integration-smoke-mnemos-test").
-      # Not a security boundary: the stack only runs inside the CI
-      # runner for the duration of one job.
-      MNEMOS_JWT_SECRET: "21201b428a0b19d5fb348947b4a98455ece9ccd6230d65b27fe178596f082ce1"
+      # The smoke test signs its own wildcard-scope agent token with the
+      # same secret, so it can POST authenticated writes without a user.
+      # Whoever starts the stack makes a fresh hex-encoded one; see
+      # README.md in this folder.
+      MNEMOS_JWT_SECRET: "${MNEMOS_JWT_SECRET:?set MNEMOS_JWT_SECRET, see test/integration/README.md}"
     command: ["serve"]
     depends_on:
       - chronos

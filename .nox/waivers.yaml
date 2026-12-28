@@ -17,6 +17,10 @@
 # (#615). Use it when the decision is about one finding, not every finding a
 # rule raises in a file.
 #
+# nox gives findings with the same message in one file the same fingerprint.
+# `places:` then says how many findings each of them stands for; one more fails the
+# test and the gate.
+#
 # Paths are listed one by one, not globbed: a new file that trips a rule needs
 # its own decision, not a pattern that happens to match it.
 #
@@ -62,137 +66,88 @@ waivers:
       replace. No code path reads them.
 
   - id: disposable-local-stacks
-    rules: [SEC-073, IAC-254, SEC-081, SEC-788]
+    rules: [SEC-073]
     paths:
-      - benchmarks/docker-compose.yml
       - scripts/test-integration.sh
       - test/integration/docker-compose.yml
     owner: "@felixgeelhaar"
     expires: 2027-04-06
     reason: >-
-      Credentials of throwaway containers. The benchmark stack's Postgres
-      (mnemos/mnemos) publishes no port. The integration script binds its
-      databases to 127.0.0.1 and removes them on exit. The smoke stack's JWT
-      secret is sha256 of a fixed phrase, documented in place, so the test can
-      mint a token client-side; that stack runs on the memory store inside one
-      CI job. None of these guards anything that outlives the run.
+      Credentials of throwaway containers. The integration script binds its
+      databases to 127.0.0.1 and removes them on exit. Nothing they guard
+      outlives the run.
+
+  - id: commented-out-examples
+    rules: [SEC-073]
+    paths: [benchmarks/docker-compose.yml]
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      Commented-out examples of two other products' stacks, with the
+      placeholder passwords of containers nobody starts.
 
   - id: scanner-misreads
-    rules: [SEC-533, SEC-161, SEC-082, AI-006, AGENT-004, IAC-238, IAC-406]
+    rules: [AI-006, AGENT-004, IAC-406]
     paths:
-      - learning_dynamics_test.go
-      - reinforce_test.go
-      - salience_test.go
-      - internal/store/sqlite/db.go
-      - internal/store/sqlite/lesson_hydration_test.go
-      - cmd/mnemos/registry.go
       - cmd/mnemos/admin.go
       - cmd/mnemos/main.go
-      - internal/brainbench/reconcile_report.go
       - CLAUDE.md
-      - data/eval/boundaries.yaml
-      - data/eval/deduplication.yaml
-      - data/eval/edge_cases.yaml
-      - data/eval/robustness.yaml
       - api/openapi.yaml
     owner: "@felixgeelhaar"
     expires: 2027-04-06
     reason: >-
-      False positives, each checked against the source. SEC-533 "IBM Cloud API
-      key" matches long Go test function names. SEC-161 matches SQLite pragma
-      strings ("_pragma=busy_timeout(5000)"). SEC-082 matches the message
-      "auth: bearer token configured", which prints no token. AI-006 matches a
-      y/N confirmation prompt on stdin and printed prompt-version labels (the
-      CLI and the brainbench reconcile report header), not LLM traffic. AGENT-004 matches CLAUDE.md describing where the session
-      hooks send data when a hosted brain is configured. IAC-238/IAC-406 read
-      eval datasets and the OpenAPI spec as Kubernetes manifests.
+      False positives, each checked against the source. AI-006 matches a y/N
+      confirmation prompt on stdin and a printed prompt-version label, not LLM
+      traffic. AGENT-004 matches CLAUDE.md describing where the session hooks
+      send data when a hosted brain is configured. IAC-406 reads the OpenAPI
+      spec as a Kubernetes manifest.
 
   - id: fixture-emails
     rules: [DATA-001]
     paths:
       - cmd/mnemos/actor_test.go
-      - cmd/mnemos/docsync_test.go
-      - cmd/mnemos/dsn_test.go
       - cmd/mnemos/registry_test.go
       - cmd/mnemos/serve_batch4_test.go
       - cmd/mnemos/serve_expectations_test.go
       - cmd/mnemos/serve_feedback_test.go
       - cmd/mnemos/serve_gdpr_test.go
-      - cmd/mnemos/serve_leads_test.go
       - cmd/mnemos/serve_test.go
       - cmd/mnemos/serve_write_test.go
-      - internal/auth/jwt_test.go
       - internal/store/sqlite/concurrent_test.go
-      - internal/store/sqlite/user_repository_test.go
-      - docs/index.html
-      - cmd/mnemos/web/landing.html
-      - cmd/mnemos/web/landing.js
     owner: "@felixgeelhaar"
     expires: 2027-04-06
     reason: >-
-      Test identities at example domains, and the project's published contact
-      address on the landing page and docs site. Neither is personal data
-      held about anyone.
+      Made-up test identities at test.local, a name that no mail server on the
+      internet can have. They belong to nobody.
+
+  - id: sample-text-in-a-field
+    rules: [DATA-001]
+    paths: [cmd/mnemos/web/landing.html]
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      The sample text of an empty input field, not anybody's address.
 
   - id: test-runner-no-retries
     rules: [AI-050]
     paths: [internal/workflow/runner_test.go]
+    fingerprints: [7005f84dff936af8279d93eaa98eadd9ee808d1edf56e59a9a4bf849047990cb]
+    places: 3
     owner: "@felixgeelhaar"
     expires: 2027-04-06
     reason: >-
       The test sets MaxRetries = 0 on purpose, to assert a failing step fails
       once. Production runners keep their retry policy.
 
-  # IAC-123 (COPY without --chown) is deliberate: the binary stays root-owned,
-  # so the runtime user cannot replace it. The other container findings (tag
-  # pin, HEALTHCHECK, authors label) were fixed in #508.
-  - id: container-root-owned-binary
+  - id: container-build-stages
     rules: [IAC-123]
     paths: [Dockerfile]
     owner: "@felixgeelhaar"
     expires: 2027-11-21
     reason: >-
-      Deliberate. The binary is copied root-owned and the image runs as the
-      non-root user "mnemos", so the runtime user cannot replace it.
-
-  - id: runtime-stage-zlib-cve-2026-4738
-    rules: [VULN-001]
-    paths: [Dockerfile]
-    fingerprints:
-      - 41131eda8752e6de09401f8c4866ec55ec1e19705e88f31926584175a8567eb1
-    owner: "@felixgeelhaar"
-    expires: 2027-02-15
-    reason: >-
-      Only ALPINE-CVE-2026-4738 (zlib 1.3.2-r1) in the runtime base image
-      alpine:3.21, which the scanner reads from the image rather than from the
-      built layers. Fixed in 1.4-r0, which Alpine ships only as a package
-      update; the Dockerfile runs apk upgrade for zlib at build time, so the
-      shipped image has the fixed package. Re-pin the base once a digest with
-      zlib 1.4-r0 is published, then remove this waiver and its entry. Narrowed
-      on 2026-12-24 from base-image-os-packages (#615): the build-stage openssl
-      findings that waiver also covered are gone since the build stage moved to
-      golang:1.27.5-alpine3.25 (#608), and their 11 baseline entries were
-      removed.
-
-  - id: build-stage-busybox-cve-2026-124747
-    rules: [VULN-001]
-    paths: [Dockerfile]
-    fingerprints:
-      - a65a5571743026483ff6181ee77a063d44ea2ccb38e9235d7ae2b415027ba1b3
-    owner: "@felixgeelhaar"
-    expires: 2027-01-21
-    reason: >-
-      Only ALPINE-CVE-2026-124747 in busybox 1.38.0-r9 (fingerprint
-      a65a5571…), in the build stage's base image
-      golang:1.27.5-alpine3.25@sha256:116c17d…, which the scanner reads from
-      the image rather than from the built layers. Fixed in 1.38.0-r12; the
-      build stage runs apk upgrade for busybox, which installs 1.38.0-r13.
-      Nothing from that stage but the static binary reaches the shipped
-      image (alpine:3.21), so the package is not in it. As of 2026-12-22 the
-      newest golang:1.27.5-alpine3.25 digest (sha256:8a75a689…) still ships
-      -r9. Re-pin the build stage once a digest with busybox -r12 or later is
-      published, then remove this waiver and its baseline entry. Owner
-      approved 2026-12-22.
+      COPY without --chown in the stages that only build or pass on the
+      binary. They are not part of the final image, and nothing runs there as a
+      service.
 
   - id: random-container-password
     rules: [SEC-080]
@@ -227,14 +182,239 @@ waivers:
       a process that is not long-running. The long-running services in the
       same file declare one.
 
-  - id: docs-site-workflow
-    rules: [IAC-153]
-    paths: [docs-site/.github/workflows/docs.yml]
-    owner: "@felixgeelhaar"
-    expires: 2027-01-06
-    reason: >-
-      Accepted gap in the docs site's own Pages workflow: an unattested
-      artifact upload. The permission is now contents:read and manual dispatch
-      is gone. It publishes static documentation only, with no secrets beyond
-      its token. Add attestation when the deploy step is wired up.
+  # False alarms of nox 1.75.2. Each names the nox issue with an example; remove
+  # the entry when that issue is fixed. nox gives places in one file with the
+  # same message one fingerprint, so an entry names every place it stands for.
 
+  - id: sqli-sqlite-page-events
+    rules: [SQLI-001]
+    paths: [internal/store/sqlite/browse_pagers.go]
+    fingerprints: [6e4aa0984e70930e9cc9079c115402e17b60ee8982d7de0e18bfa062bdf5ee77]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1559. The variable
+      part, keyset, is empty or one fixed text. The time and the id it compares
+      are bound.
+
+  - id: sqli-sqlite-page-claims
+    rules: [SQLI-001]
+    paths: [internal/store/sqlite/claim_pager.go]
+    fingerprints: [53b03bb92f53af0e3d407c89a75b7501a7ac825c4f430a8a07680112944f2dfa]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1559. The variable
+      parts, where and keyset, are fixed texts in this file. The filter's values
+      are bound.
+
+  - id: sqli-mysql-dependencies-current
+    rules: [SQLI-001]
+    paths: [internal/store/mysql/event_dependency_repository.go]
+    fingerprints: [e2c5a6978a122c70553224cacf74e80fe71e801a6097a1c6bb0047a8bf2a28ca]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1559. The columns are
+      a constant, the column to search is one of two names the four callers in
+      this file write out, and the rest is a list of question marks. The ids are
+      bound.
+
+  - id: sqli-mysql-dependencies-history
+    rules: [SQLI-001]
+    paths: [internal/store/mysql/event_dependency_repository.go]
+    fingerprints: [ba7f00fb34b6d3c60a0d41fd222271849602820417d14a2764fe17d187500db7]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1559. As for the
+      current rows, with the history's constant columns as well: two fixed
+      column names and lists of question marks. The ids are bound.
+
+  - id: sqli-mysql-journal-subjects
+    rules: [SQLI-001]
+    paths: [internal/store/mysql/journal_repository.go]
+    fingerprints: [b403cc7ccad1a7a87cbacb47227469944e4f108c2279de6f0fb46beefa640de9]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1559. The variable
+      parts are two lists of question marks. The subjects and kinds are bound.
+
+  - id: sqli-decision-refs
+    rules: [SQLI-001]
+    paths: [internal/store/decisionrefs/decisionrefs.go]
+    fingerprints: [d01761197e6bbe524e40673b91faeff59cf55fd62e621b786d66d516df3c618b]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1560. Two places.
+      Finding and locking the decision (change), and removing a reference
+      (remove): the table name is written out there and only completed by the
+      store's own function; placeholders and row lock are fixed per database. On
+      Postgres the schema name is checked by ParseDSN. The values are bound.
+
+  - id: sqli-postgres-decisions
+    rules: [SQLI-001]
+    paths: [internal/store/postgres/decision_repository.go]
+    fingerprints: [016721edb21cf46bde8d5b83121b2a6a1f0ba89da20c4951f8870d9fd2727786]
+    places: 3
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1561. Three places.
+      Deleting a decision, recording the deletion (both in Delete) and listing
+      deletions (ListDeletions): the only variable part is the schema name.
+      ParseDSN accepts nothing but ^[a-z][a-z0-9_]{0,62}$, and every way to open
+      the store goes through it. The values are bound; the list has none.
+
+  - id: sqli-postgres-resolve-incident
+    rules: [SQLI-001]
+    paths: [internal/store/postgres/incident_repository.go]
+    fingerprints: [ebaf8e783acb93831cc489a6a52f77e883bc848df1ea6758770327be16a31ab4]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1561. The only
+      variable part is the schema name. ParseDSN accepts nothing but
+      ^[a-z][a-z0-9_]{0,62}$, and every way to open the store goes through it.
+      The values are bound.
+
+  - id: sqli-benchmark-fixture-claims
+    rules: [SQLI-001]
+    paths: [benchmarks/phase_b/_brain_fixture.py]
+    fingerprints: [cb0b18c6000c03d38b0d95532b2e2431148744e9bbea553385016581ed7e6339]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1562. The text is
+      fixed. The formatted string is one of the bound values. The file fills a
+      temporary database with invented data for tests.
+
+  - id: sqli-benchmark-fixture-associations
+    rules: [SQLI-001]
+    paths: [benchmarks/phase_b/_brain_fixture.py]
+    fingerprints: [f6df43df0023f362e774c47382657828a1daab55ca08f50078a03e05d89a290e]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1562. Two places, the
+      associations that support and that contradict: the text is fixed, and the
+      formatted id is a bound value. Test data only.
+
+  - id: sqli-benchmark-live-trust
+    rules: [SQLI-001]
+    paths: [benchmarks/phase_b/sample.py]
+    fingerprints: [2684a28c821c2ad5ed67e7172e1517cf30c82bbead5caad78584af8788f208cd]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1563. The variable
+      part, merged, is empty or one fixed text, by whether the table has the
+      column. There are no values.
+
+  - id: jwt-key-id-before-check
+    rules: [APPCFG-003]
+    paths: [internal/auth/jwt.go]
+    fingerprints: [96f62cd0af8e81701916285ed71ee69a2ab4bc90ae142a36cf19ed22dd518607]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1551. extractKid
+      reads only the key's id from the header, to try that key first.
+      ParseAndValidate then checks the signature, with HS256 only, before any
+      claim is used.
+
+  - id: taint-benchmark-label-json
+    rules: [TAINT-003]
+    paths: [benchmarks/phase_b/label.py]
+    fingerprints: [94a7ead69b2c6b5641b7924a38a73e55e603e0bd0ced6d572dbbe056278226f6]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1564. The answer is
+      JSON with its own content type, nosniff and a content policy. The server
+      listens on this machine only and refuses a foreign Host or Origin.
+
+  - id: taint-benchmark-sample-digest
+    rules: [TAINT-004]
+    paths: [benchmarks/phase_b/sample.py]
+    fingerprints: [9eec87c241d7815cfedfaa5c5ab2c9dd64a2f883bd6ab600ce17f0fddd7454dc]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1565. The script
+      computes the digest of the file its own user names on the command line.
+      That user can read the file anyway.
+
+  - id: taint-benchmark-live-trust
+    rules: [TAINT-001]
+    paths: [benchmarks/phase_b/sample.py]
+    fingerprints: [261979dc278de11dcf9ed834aa97e1c060e7258c09efe0772aa5a167c4624b8d]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1566. The connection
+      counts as user input, because the user names the database file. The text
+      of the query is fixed, with one optional fixed condition.
+
+  - id: taint-benchmark-export
+    rules: [TAINT-001]
+    paths: [benchmarks/phase_b/sample.py]
+    fingerprints: [ceda1ab50759211e9f002d00e774751bd3dc7cd5286ea5d41847264f69c907f7]
+    places: 3
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1566. Three places in
+      export_item, the claims, the associations and the neighbours: the
+      connection counts as user input, because the user names the database file.
+      The column names come from fixed lists in the script, the rest is lists of
+      question marks, and the ids are bound.
+
+  - id: taint-benchmark-command
+    rules: [TAINT-002]
+    paths: [benchmarks/phase_a/claude_cli.py]
+    fingerprints: [34c56a8717e10a595aa0585f9e1fd8b0bf64427fec56440f08d692c6638c7cdd]
+    owner: "@felixgeelhaar"
+    expires: 2027-06-27
+    reason: >-
+      False positive, https://github.com/Nox-HQ/nox/issues/1567. The command is
+      a list and starts no shell, and its program is fixed. A value of a request
+      can only be the value of one option or standard input. The server in front
+      of it answers only its own client.
+
+  - id: fixture-dsn-hooks
+    rules: [SEC-073]
+    paths: [cmd/mnemos/dsn_test.go]
+    fingerprints: [f8fce8f0147c60853e962b8e3a3e2ca8404724e07d85f49dd5df46f7366d549b]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      Two places. A made-up address with a placeholder password, set for tests
+      of how the address is read and shown; no such server.
+
+  - id: fixture-dsn-merge
+    rules: [SEC-073]
+    paths: [internal/config/merge_test.go]
+    fingerprints: [e0643fb007c60058b2211bf4896268836e68578b6287809995aaad7881c13cfc]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      Two places, the configured address and the check that it was taken over.
+      Placeholder u:p; no such server.
+
+  - id: fixture-dsn-postgres
+    rules: [SEC-073]
+    paths: [internal/store/postgres/postgres_test.go]
+    fingerprints: [35d61552869ce2c2a1862c7f79f5feddfba19805308964cfc5f1efcbe4db0010]
+    places: 2
+    owner: "@felixgeelhaar"
+    expires: 2027-04-06
+    reason: >-
+      Two places, the address to parse and the one expected from it.
+      Placeholder user:pw; no such server.

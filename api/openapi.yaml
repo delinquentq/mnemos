@@ -20,7 +20,7 @@ info:
     and is not modelled here. `/internal/metrics` is authenticated by default
     and is deliberately excluded from that bypass; open it separately with
     `serve --metrics-public` / `MNEMOS_METRICS_PUBLIC`.
-  version: 0.117.2
+  version: v1  # of the API, as in its paths; the release is the tag you read this from
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT

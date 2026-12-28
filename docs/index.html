@@ -117,12 +117,14 @@ confidence: 0.84</code></pre>
       <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
       <span class="label">$ python · add memory to your agent</span>
     </div>
-<pre><code>import httpx, uuid
+<pre><code>import httpx, os, uuid
 m = "http://localhost:7777"
+# mnemos token issue --user &lt;id&gt;
+auth = {"Authorization": f"Bearer {os.environ['MNEMOS_JWT']}"}
 run = str(uuid.uuid4())
 
 # Remember something
-httpx.post(f"{m}/v1/events", json={"events": [{
+httpx.post(f"{m}/v1/episodes", headers=auth, json={"episodes": [{
     "id": str(uuid.uuid4()),
     "run_id": run,
     "source_input_id": "chat-session-1",
@@ -132,7 +134,7 @@ httpx.post(f"{m}/v1/events", json={"events": [{
 }]})
 
 # Recall it later (months later, same call)
-events = httpx.get(f"{m}/v1/events", params={"run_id": run}).json()</code></pre>
+episodes = httpx.get(f"{m}/v1/episodes", headers=auth, params={"run_id": run}).json()</code></pre>
   </div>
 
   <div class="callout">
@@ -335,7 +337,8 @@ mnemos export --kind=lesson         # YAML-frontmatter markdown for review</code
 pip install -r requirements.txt
 python agent.py --customer-id CUST-42 --amount 245.00
 
-curl -s "http://localhost:7777/v1/events?run_id=&lt;run-id&gt;" | jq</code></pre>
+curl -s -H "Authorization: Bearer $MNEMOS_JWT" \
+  "http://localhost:7777/v1/episodes?run_id=&lt;run-id&gt;" | jq</code></pre>
   <p class="dim">
     The example wires raw HTTP, no SDK — four lines per node get you a
     defensible audit trail. Source:

@@ -161,7 +161,7 @@ type RecallResponse struct {
 	Rounds      int            `json:"rounds,omitempty"`
 }
 
-// ClaimDetail is the full view of a single claim (GET /v1/claims/{id}) — the
+// ClaimDetail is the full view of a single claim (GET /v1/beliefs/{id}) — the
 // library's richer shape (statement, trust, lifecycle, validity window), distinct
 // from the append/list Claim.
 type ClaimDetail struct {
@@ -459,7 +459,7 @@ type MetricsResponse struct {
 	Embeddings      int64 `json:"embeddings"`
 }
 
-// ListEventsResponse is what GET /v1/events returns.
+// ListEventsResponse is what GET /v1/episodes returns.
 type ListEventsResponse struct {
 	Events []Event `json:"episodes"`
 	Total  int     `json:"total"`
@@ -467,7 +467,7 @@ type ListEventsResponse struct {
 	Offset int     `json:"offset"`
 }
 
-// ListClaimsResponse is what GET /v1/claims returns. Evidence links are
+// ListClaimsResponse is what GET /v1/beliefs returns. Evidence links are
 // included alongside the claims so a single round trip can recover the
 // claim → event mapping that the local query engine depends on.
 type ListClaimsResponse struct {
@@ -478,7 +478,7 @@ type ListClaimsResponse struct {
 	Offset   int            `json:"offset"`
 }
 
-// ListRelationshipsResponse is what GET /v1/relationships returns.
+// ListRelationshipsResponse is what GET /v1/associations returns.
 type ListRelationshipsResponse struct {
 	Relationships []Relationship `json:"associations"`
 	Total         int            `json:"total"`
@@ -508,7 +508,7 @@ type AppendResponse struct {
 	Remapped map[string]string `json:"remapped,omitempty"`
 }
 
-// AppendClaimsBody is the request body for POST /v1/claims. Evidence is
+// AppendClaimsBody is the request body for POST /v1/beliefs. Evidence is
 // optional — pass nil if the claims don't have associated events yet.
 type AppendClaimsBody struct {
 	Claims   []Claim        `json:"beliefs"`

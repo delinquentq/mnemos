@@ -19,10 +19,20 @@ self-host their own.
 
 ## Deploy
 
+Write the two settings to a file next to the compose file. The daily restart
+below needs them as well, and cron does not see what a shell exported.
+
 ```bash
-export MNEMOS_JWT_SECRET=$(openssl rand -hex 32)
+umask 077
+cat > deploy/playground/.env <<EOF
+MNEMOS_JWT_SECRET=$(openssl rand -hex 32)
+MNEMOS_TAG=<release>
+EOF
 docker compose -f deploy/playground/docker-compose.yml up -d
 ```
+
+`<release>` is the number of a
+[release](https://github.com/klarlabs-studio/mnemos/releases), without the `v`.
 
 Then point DNS / your reverse proxy at the host. nginx listens on
 `:8080`. Caddy or Cloudflare handles TLS.
@@ -40,11 +50,11 @@ Schedule a daily restart so state and token rotate:
 PLAYGROUND=https://playground.example.com   # the address you gave it
 TOKEN=$(curl -s $PLAYGROUND/token)
 
-# Append an event
-curl -sX POST $PLAYGROUND/v1/events \
+# Append an episode
+curl -sX POST $PLAYGROUND/v1/episodes \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"events":[{
+  -d '{"episodes":[{
     "id":"'$(uuidgen)'",
     "run_id":"playground-demo",
     "source_input_id":"playground-curl",
@@ -54,7 +64,7 @@ curl -sX POST $PLAYGROUND/v1/events \
   }]}'
 
 # Read it back
-curl -s "$PLAYGROUND/v1/events?run_id=playground-demo" -H "Authorization: Bearer $TOKEN"
+curl -s "$PLAYGROUND/v1/episodes?run_id=playground-demo" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Limits

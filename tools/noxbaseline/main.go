@@ -1,8 +1,7 @@
-// Command noxgate decides the security gate from a nox scan: it fails when the
-// scan reports a critical or high finding that .nox/baseline.json does not
-// list. With -write it instead rewrites the baseline to exactly the current
-// findings — dropping entries whose finding is gone, adding new ones — keeping
-// each surviving entry's original record.
+// Command noxbaseline rewrites .nox/baseline.json to exactly the current findings
+// of a nox scan: it drops entries whose finding is gone, adds new ones and keeps
+// each surviving entry's original record. Findings that share a fingerprint get
+// one entry each. What blocks a push is decided by nox ci-gate, not here.
 //
 // It is run by scripts/nox-gate.sh, which pins the nox binary; fingerprints
 // are only comparable when produced by the same nox version.
@@ -21,10 +20,8 @@ type finding struct {
 	RuleID      string
 	Severity    string
 	Fingerprint string
-	Message     string
 	Location    struct {
-		FilePath  string
-		StartLine int
+		FilePath string
 	}
 }
 
@@ -46,15 +43,14 @@ type baseline struct {
 func main() {
 	findingsPath := flag.String("findings", "", "nox findings.json")
 	baselinePath := flag.String("baseline", ".nox/baseline.json", "baseline file")
-	write := flag.Bool("write", false, "rewrite the baseline to the current findings instead of gating")
 	flag.Parse()
-	if err := run(*findingsPath, *baselinePath, *write); err != nil {
-		fmt.Fprintln(os.Stderr, "noxgate:", err)
+	if err := run(*findingsPath, *baselinePath); err != nil {
+		fmt.Fprintln(os.Stderr, "noxbaseline:", err)
 		os.Exit(1)
 	}
 }
 
-func run(findingsPath, baselinePath string, write bool) error {
+func run(findingsPath, baselinePath string) error {
 	findings, err := readFindings(findingsPath)
 	if err != nil {
 		return err
@@ -63,57 +59,26 @@ func run(findingsPath, baselinePath string, write bool) error {
 	if err != nil {
 		return err
 	}
-	if write {
-		return writeBaseline(baselinePath, rebase(base, findings, time.Now().UTC()))
-	}
-	blocking := netNewBlocking(base, findings)
-	for _, f := range blocking {
-		fmt.Fprintf(os.Stderr, "  %s %s %s:%d  %s\n", f.Severity, f.RuleID, f.Location.FilePath, f.Location.StartLine, f.Message)
-	}
-	if len(blocking) > 0 {
-		return fmt.Errorf("%d net-new critical/high finding(s); fix them, or baseline a verified false positive and cover it in .nox/waivers.yaml", len(blocking))
-	}
-	fmt.Printf("noxgate: %d findings, 0 net-new critical/high\n", len(findings))
-	return nil
-}
-
-// netNewBlocking is every critical or high finding the baseline does not list.
-func netNewBlocking(base baseline, findings []finding) []finding {
-	known := map[string]bool{}
-	for _, e := range base.Entries {
-		known[e.Fingerprint] = true
-	}
-	var out []finding
-	for _, f := range findings {
-		if (f.Severity == "critical" || f.Severity == "high") && !known[f.Fingerprint] {
-			out = append(out, f)
-		}
-	}
-	return out
+	return writeBaseline(baselinePath, rebase(base, findings, time.Now().UTC()))
 }
 
 // rebase returns a baseline holding one entry per current finding: the
 // existing entry where there is one, a new entry stamped now otherwise.
 func rebase(base baseline, findings []finding, now time.Time) baseline {
-	old := map[string]entry{}
+	old := map[string][]entry{}
 	for _, e := range base.Entries {
-		old[e.Fingerprint] = e
+		old[e.Fingerprint] = append(old[e.Fingerprint], e)
 	}
-	seen := map[string]bool{}
 	out := baseline{SchemaVersion: base.SchemaVersion}
 	for _, f := range findings {
-		if seen[f.Fingerprint] {
-			continue
-		}
-		seen[f.Fingerprint] = true
-		e, ok := old[f.Fingerprint]
-		if !ok {
-			e = entry{Fingerprint: f.Fingerprint, RuleID: f.RuleID, FilePath: f.Location.FilePath,
-				Severity: f.Severity, CreatedAt: now.Format(time.RFC3339Nano)}
+		e := entry{Fingerprint: f.Fingerprint, RuleID: f.RuleID, FilePath: f.Location.FilePath,
+			Severity: f.Severity, CreatedAt: now.Format(time.RFC3339Nano)}
+		if kept := old[f.Fingerprint]; len(kept) > 0 {
+			e, old[f.Fingerprint] = kept[0], kept[1:]
 		}
 		out.Entries = append(out.Entries, e)
 	}
-	sort.Slice(out.Entries, func(i, j int) bool {
+	sort.SliceStable(out.Entries, func(i, j int) bool {
 		a, b := out.Entries[i], out.Entries[j]
 		if a.FilePath != b.FilePath {
 			return a.FilePath < b.FilePath

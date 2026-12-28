@@ -77,7 +77,7 @@ No secrets are stored in source. JWT signing material lives in `MNEMOS_AUTH_DIR/
 
 ## Security gate and baseline
 
-[`nox`](https://github.com/nox-hq/nox) scans every push. `scripts/nox-gate.sh` runs in warden's pre-push hook, the gate on the way to `main`. It runs a pinned nox release, checks the archive against a committed sha256 before running it, and fails on any **critical or high finding that `.nox/baseline.json` does not list**. The shared CI workflow pins the same nox version. That matters because fingerprints differ between nox releases.
+[`nox`](https://github.com/nox-hq/nox) scans every push. `scripts/nox-gate.sh` runs in warden's pre-push hook, the gate on the way to `main`. It runs a pinned nox release, checks the archive against a committed sha256 before running it, and fails on any **critical or high finding that `.nox/baseline.json` does not list**. It also fails when an analyzer did not run or a `nox:ignore` comment covers nothing any more: `nox ci-gate` decides, as in the shared CI workflow. The shared CI workflow pins the same nox version. That matters because fingerprints differ between nox releases.
 
 The baseline says *what* is suppressed. **`.nox/waivers.yaml`** says *why*, *who* owns that decision, and *until when*. `test/security` fails when:
 

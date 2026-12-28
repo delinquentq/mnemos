@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: klarlabs-studio/.github/.github/workflows/go-ci.yml@ed76651885d634ded9549c525436dafff7fbd43b # main @ 2026-12-26 (klarlabs-studio/.github#109); this job holds security-events:write and inherited secrets, so the code it runs is pinned
+    uses: klarlabs-studio/.github/.github/workflows/go-ci.yml@24a4ab1952d3de7fb9103df102fa225a1b2f9059 # main @ 2026-12-27 (klarlabs-studio/.github#110); this job holds security-events:write and inherited secrets, so the code it runs is pinned
     permissions:
       contents: read
       security-events: write
@@ -60,8 +60,8 @@ jobs:
       # The version scripts/nox-gate.sh and .nox/baseline.json belong to, not the
       # shared default: fingerprints differ between nox releases. Move all of
       # them together.
-      nox-version: "1.63.0"
-      nox-sha256: "58c4f348675d2d965e6577bb5d040d387eea82e2d0a4baeb288721f1b0d1b453"
+      nox-version: "1.75.2"
+      nox-sha256: "b36355d94e7d898280844f66b6987a5c1317b9f4d8c3db5fc806aaf0653955cf"
       # mnemos enforces coverctl check already; pure-Go core runs fine on ubuntu.
       coverage: true
       cross-platform: false

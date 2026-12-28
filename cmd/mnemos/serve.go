@@ -472,6 +472,25 @@ func newServerMuxWithMemory(conn *store.Conn, mem mnemos.Memory, requireTenant, 
 		os.Exit(int(ExitError))
 	}
 
+	mux := newServerRoutes(conn, gw, mem)
+
+	logger := bolt.New(bolt.NewJSONHandler(os.Stderr))
+	// panicRecover is the outermost layer so a panic in any later
+	// middleware (auth, access log) still produces a clean 500
+	// response instead of leaving the client hanging. securityHeaders
+	// sits just inside it so the hardened headers are applied to
+	// recovery responses too. requestIDMiddleware decorates the
+	// context so the access log and downstream handlers can include
+	// the correlation id. metricsMiddleware sits inside the access
+	// log so duration recorded in prometheus matches what's logged.
+	// Auth stashes the tenant (multi-tenant mode); tenantScopeMiddleware then
+	// opens a per-request tenant connection the handlers resolve via scopedConn.
+	authed := jwtAuthMiddleware(verifier, tenantScopeMiddleware(mux), requireTenant, publicReads, metricsPublic)
+	return panicRecover(logger, securityHeaders(requestIDMiddleware(boltAccessLog(logger, metricsMiddleware(mux, authed)))))
+}
+
+// newServerRoutes registers every address the server answers.
+func newServerRoutes(conn *store.Conn, gw *govwrite.Writer, mem mnemos.Memory) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", handleLanding)
 	mux.HandleFunc("/app", handleWebRoot)
@@ -533,20 +552,7 @@ func newServerMuxWithMemory(conn *store.Conn, mem mnemos.Memory, requireTenant, 
 	mux.HandleFunc("/v1/signals", makeSignalsHandler(mem))
 
 	mux.Handle("/internal/metrics", makeMnemosMetricsHandler())
-
-	logger := bolt.New(bolt.NewJSONHandler(os.Stderr))
-	// panicRecover is the outermost layer so a panic in any later
-	// middleware (auth, access log) still produces a clean 500
-	// response instead of leaving the client hanging. securityHeaders
-	// sits just inside it so the hardened headers are applied to
-	// recovery responses too. requestIDMiddleware decorates the
-	// context so the access log and downstream handlers can include
-	// the correlation id. metricsMiddleware sits inside the access
-	// log so duration recorded in prometheus matches what's logged.
-	// Auth stashes the tenant (multi-tenant mode); tenantScopeMiddleware then
-	// opens a per-request tenant connection the handlers resolve via scopedConn.
-	authed := jwtAuthMiddleware(verifier, tenantScopeMiddleware(mux), requireTenant, publicReads, metricsPublic)
-	return panicRecover(logger, securityHeaders(requestIDMiddleware(boltAccessLog(logger, metricsMiddleware(mux, authed)))))
+	return mux
 }
 
 type statusRecorder struct {

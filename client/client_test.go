@@ -272,7 +272,7 @@ func TestClaims_FilterChainPropagatesQueryParams(t *testing.T) {
 }
 
 func TestEventsAndClaims_RunIDFilterReachesServer(t *testing.T) {
-	// The fluent builder must send ?run_id= on both /v1/events and /v1/claims
+	// The fluent builder must send ?run_id= on both /v1/episodes and /v1/beliefs
 	// so a run-partitioned consumer scopes server-side instead of paging the
 	// whole store and filtering by hand. Capture the query the builder emits.
 	var gotEventsRunID, gotClaimsRunID string

@@ -11,10 +11,10 @@ correctness is asserted through the eval suite, not service metrics.
 
 ## Read endpoints
 
-Routes that don't mutate state. Includes `/health`, `/v1/events`
-(GET), `/v1/claims` (GET), `/v1/relationships` (GET),
+Routes that don't mutate state. Includes `/health`, `/v1/episodes`
+(GET), `/v1/beliefs` (GET), `/v1/associations` (GET),
 `/v1/embeddings` (GET), `/v1/metrics`, `/v1/context`, `/v1/search`,
-`/v1/incidents` (GET), `/v1/claims/<id>/...`, `/`, `/app`.
+`/v1/incidents` (GET), `/v1/beliefs/<id>/...`, `/`, `/app`.
 
 | Objective                          | Target                          | Rationale                                                |
 | ---------------------------------- | ------------------------------- | -------------------------------------------------------- |
@@ -40,8 +40,8 @@ histogram_quantile(0.99,
 
 ## Write endpoints
 
-Routes that mutate state. Includes `/v1/events` (POST), `/v1/claims`
-(POST), `/v1/relationships` (POST), `/v1/embeddings` (POST),
+Routes that mutate state. Includes `/v1/episodes` (POST), `/v1/beliefs`
+(POST), `/v1/associations` (POST), `/v1/embeddings` (POST),
 `/v1/incidents` (POST). Excludes `/v1/leads` (public, rate-limited).
 
 | Objective                | Target                  | Rationale                                                              |
