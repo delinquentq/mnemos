@@ -8,6 +8,13 @@ notable changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The playground hands out a token (#661).** `token-mint` in `deploy/playground` could not make
+  one, so nothing could be tried there, and the start looked fine. Now nginx starts only once there
+  is a token.
+- The README says how to check the Windows archives, which are `.zip` files (#642).
+
 ## [0.144.0] — 2026-12-28
 
 How a decision turned out can now be recorded in one step, and agents are told that only they can

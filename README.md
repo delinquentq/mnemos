@@ -939,6 +939,8 @@ cosign verify-blob \
   mnemos_${V}_${A}.tar.gz
 ```
 
+The Windows archives are `.zip` files: write `.zip` instead of `.tar.gz` in these commands.
+
 Releases up to 0.141.0 published a bare `.sig` without its certificate, so `cosign verify-blob` cannot check them from the release alone (#626); check those with `gh attestation verify` (verified on 0.141.0).
 
 ## Security
