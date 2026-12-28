@@ -8,6 +8,20 @@ notable changes.
 
 ## [Unreleased]
 
+## [0.144.0] — 2026-12-28
+
+How a decision turned out can now be recorded in one step, and agents are told that only they can
+record what you decide in the chat.
+
+**After the upgrade, run `mnemos init` once.** It registers the session start hook for `/clear` and
+compactions and installs the new skills. Without it, agents are not reminded in these cases.
+
+The schema stays at v44, so coming from 0.143.0 nothing in the brain is converted. If you come from
+an older version, read the notes of 0.143.0 first: they ask for a copy of the brain.
+
+**If you run the playground from `deploy/playground`,** it now needs `MNEMOS_TAG`, the release to
+run. It used to start 0.13.0 when nothing was set; now it stops and says what is missing.
+
 ### Added
 
 - **How a decision turned out, in one step (#633).** `mnemos decision outcome <id> --result
@@ -25,14 +39,22 @@ notable changes.
 - **Agents are told that only they can record what you decide in the chat (#633).** The hooks keep
   remarks from a conversation, never decisions, so a plain "yes" was lost unless the agent recorded
   it. The session start now says so, and says it again after `/clear` and a compaction. The skill
-  `mnemos-capture` says it too and asks who decided. Run `mnemos init` once after the upgrade: it
-  registers the hook for these cases and installs the new skill.
+  `mnemos-capture` says it too and asks who decided.
+- **The playground reads its settings from `deploy/playground/.env` (#642).** The daily restart by
+  cron did not see variables that were only exported in a shell. Write `MNEMOS_JWT_SECRET` and
+  `MNEMOS_TAG` to that file; its README has the lines.
+- **The API description carries the version of the API, `v1` (#642).** It named an old release.
 
 ### Fixed
 
 - **The skill `mnemos-brief` shows your recorded decisions (#633).** It listed remarks of the type
   "decision" instead. `query_decisions` has a new `limit`, and the API description names every field
   of a decision, `decided_by` and `references` included.
+- **The examples on the start page and in the playground's README work again (#642).** They used the
+  addresses from before 0.85.0, and the start page sent no token. A test now compares the addresses
+  in the documents with the ones the server answers.
+- **The container image has a newer busybox (#642).** That includes the fix for CVE-2026-140044; the
+  affected part, a web server's start script, was never in the image.
 
 ## [0.143.0] — 2026-12-27
 
