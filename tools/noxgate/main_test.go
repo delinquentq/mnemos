@@ -11,30 +11,6 @@ func f(fp, sev string) finding {
 	return x
 }
 
-// Only critical and high block, and only when the baseline does not list them.
-func TestNetNewBlocking(t *testing.T) {
-	base := baseline{Entries: []entry{{Fingerprint: "known-crit"}}}
-	got := netNewBlocking(base, []finding{
-		f("known-crit", "critical"), f("new-crit", "critical"), f("new-high", "high"),
-		f("new-medium", "medium"), f("new-low", "low"),
-	})
-	if len(got) != 2 || got[0].Fingerprint != "new-crit" || got[1].Fingerprint != "new-high" {
-		t.Fatalf("blocking = %+v, want new-crit and new-high only", got)
-	}
-}
-
-// nox gives findings with the same message in one file one fingerprint. An
-// entry stands for one of them, so one more is new.
-func TestNetNewBlocking_OneEntryCoversOneFinding(t *testing.T) {
-	base := baseline{Entries: []entry{{Fingerprint: "twice"}, {Fingerprint: "twice"}}}
-	if got := netNewBlocking(base, []finding{f("twice", "high"), f("twice", "high")}); len(got) != 0 {
-		t.Fatalf("blocking = %+v, want none", got)
-	}
-	if got := netNewBlocking(base, []finding{f("twice", "high"), f("twice", "high"), f("twice", "high")}); len(got) != 1 {
-		t.Fatalf("blocking = %+v, want the third", got)
-	}
-}
-
 // A rebase keeps surviving entries as recorded, drops the stale, adds one for
 // each new finding, and is ordered so re-running it is a no-op diff.
 func TestRebase(t *testing.T) {

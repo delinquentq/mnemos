@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: klarlabs-studio/.github/.github/workflows/go-ci.yml@ed76651885d634ded9549c525436dafff7fbd43b # main @ 2026-12-26 (klarlabs-studio/.github#109); this job holds security-events:write and inherited secrets, so the code it runs is pinned
+    uses: klarlabs-studio/.github/.github/workflows/go-ci.yml@24a4ab1952d3de7fb9103df102fa225a1b2f9059 # main @ 2026-12-27 (klarlabs-studio/.github#110); this job holds security-events:write and inherited secrets, so the code it runs is pinned
     permissions:
       contents: read
       security-events: write

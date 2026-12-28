@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Security gate: scan with the pinned nox and fail on net-new critical/high
-# findings (anything .nox/baseline.json does not list). Run by warden's
-# pre-push hook; merges go through warden, so this is the security check on
-# the path to main.
+# Security gate: scan with the pinned nox and fail on what CI fails on (nox
+# ci-gate): net-new critical/high findings, which .nox/baseline.json does not
+# list, and a scan that is not complete. Run by warden's pre-push hook; merges
+# go through warden, so this is the security check on the path to main.
 #
 # The nox version is pinned, and the archive is checked against a committed
 # sha256 before it runs, every time. It must match the nox-version that
@@ -48,14 +48,17 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 tar -xzf "$archive" -C "$work" nox
 
-# nox exits non-zero on any unsuppressed finding at any severity; noxgate,
-# not that exit code, decides what blocks.
+# nox exits non-zero on any unsuppressed finding at any severity; ci-gate below, not
+# that exit code, decides what blocks.
 "$work/nox" scan . -format json -output "$work/out" >/dev/null 2>&1 || true
 [ -s "$work/out/findings.json" ] || { echo "nox-gate: scan produced no findings.json" >&2; exit 1; }
 
 if [ "${NOX_GATE_WRITE_BASELINE:-}" = "1" ]; then
-  go run ./tools/noxgate -findings "$work/out/findings.json" -write
+  go run ./tools/noxgate -findings "$work/out/findings.json"
   echo "nox-gate: baseline rewritten; cover any new entry in .nox/waivers.yaml"
 else
-  go run ./tools/noxgate -findings "$work/out/findings.json"
+  # nox's own gate decides, as in the shared go-ci workflow. It also fails when
+  # an analyzer did not run or a nox:ignore comment covers nothing any more, and
+  # counts each finding, also where several share a fingerprint.
+  "$work/nox" ci-gate --input "$work/out/findings.json" --baseline .nox/baseline.json
 fi
