@@ -41,6 +41,11 @@ func TestPlayground_ItsTokenOpensTheServer(t *testing.T) {
 	}
 	f := newBindingFixture(t)
 	home := t.TempDir()
+	// macOS ignores TMPDIR, so this puts the step's folder where it can be seen.
+	mktemp := "#!/bin/sh\nexec /usr/bin/mktemp -d \"$HOME/tmp.XXXXXX\"\n"
+	if err := os.WriteFile(filepath.Join(bin, "mktemp"), []byte(mktemp), 0o700); err != nil { //nolint:gosec // a program has to be executable
+		t.Fatal(err)
+	}
 	script := strings.ReplaceAll(mint.Command[0], "$$", "$") // compose's way to write a dollar sign
 	cmd := exec.CommandContext(t.Context(), mint.Entrypoint[0], append(mint.Entrypoint[1:], script)...)
 	cmd.Dir = home
@@ -48,6 +53,9 @@ func TestPlayground_ItsTokenOpensTheServer(t *testing.T) {
 	cmd.Env = []string{"PATH=" + bin + ":/usr/bin:/bin", "HOME=" + home, "MNEMOS_JWT_SECRET=" + os.Getenv("MNEMOS_JWT_SECRET")}
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("token-mint: %v\n%s", err, out)
+	}
+	if left, err := filepath.Glob(filepath.Join(home, "tmp.*")); err != nil || len(left) > 0 {
+		t.Errorf("the step leaves its folder behind: %v (%v)", left, err)
 	}
 	token, err := os.ReadFile(filepath.Join(home, "playground.jwt"))
 	if err != nil {

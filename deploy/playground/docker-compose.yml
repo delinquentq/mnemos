@@ -61,7 +61,9 @@ services:
     command:
       - |
         set -eu
-        export MNEMOS_DB_URL="sqlite://$$(mktemp -d)/mint.db"
+        dir=$$(mktemp -d)
+        trap 'rm -r "$$dir"' EXIT
+        export MNEMOS_DB_URL="sqlite://$$dir/mint.db"
         user=$$(mnemos user create --name playground --email playground@local | sed -n 's/^user_id=\([^ ]*\).*/\1/p')
         mnemos token issue --user "$$user" --ttl 24h | grep '^eyJ' > playground.jwt.new
         mv playground.jwt.new playground.jwt
