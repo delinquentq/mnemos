@@ -8,14 +8,31 @@ notable changes.
 
 ## [Unreleased]
 
+## [0.144.1] — 2026-12-29
+
+**0.144.0 asked you to run `mnemos init`. If other programs have hooks in Claude Code, check
+them.** `init` dropped `args` and every other field it did not know from their entries, so a
+program could keep running without its arguments and nobody was told. It also removed hooks of
+other programs whose command contained `hook brief`, `hook capture` and the like. Versions before
+0.144.0 did the same.
+
+**What to check:** the `hooks` part of `~/.claude/settings.json`, and of a project's
+`.claude/settings.json` if you ran `mnemos init --project`. Look for hooks of other programs that
+are missing, or have lost `args`, `async`, `if`, `statusMessage`, or the text or address of a
+prompt or HTTP hook.
+
+**How to repair:** compare with `settings.json.bak-mnemos` next to the file and copy the affected
+entries back. Copy only those entries, not the whole file. Up to 0.144.0 that backup holds the
+state before the latest `init` only, so if you ran it twice it has lost them too: then install
+those hooks again with the program they belong to, or take them from your own backup. 0.144.1
+never overwrites an existing `.bak-mnemos`, so upgrading first is safe.
+
 ### Fixed
 
-- **`mnemos init` keeps other programs' hooks whole (#664).** It dropped `args` and every other
-  field it did not know from their entries in Claude Code's `settings.json`, and took any command
-  with `hook brief`, `hook capture` and the like for its own. It now changes only the commands it
-  wrote itself, changes nothing when it cannot read the hooks, and keeps the first backup.
-  **If you ran `mnemos init` with other hooks installed, check them.** `settings.json.bak-mnemos`
-  holds the state before the latest run only, so it may already lack those fields.
+- **`mnemos init` keeps other programs' hooks whole (#664).** It changes only the commands it
+  wrote itself, changes nothing when it cannot read the hooks, keeps the earliest backup, and
+  replaces the settings file in one step. A mnemos command you wrapped or extended by hand counts
+  as yours: `init` adds its own beside it, so that hook runs twice.
 - **The playground hands out a token (#661).** `token-mint` in `deploy/playground` could not make
   one, so nothing could be tried there, and the start looked fine. Now nginx starts only once there
   is a token.
@@ -28,6 +45,7 @@ record what you decide in the chat.
 
 **After the upgrade, run `mnemos init` once.** It registers the session start hook for `/clear` and
 compactions and installs the new skills. Without it, agents are not reminded in these cases.
+Run it with 0.144.1 or later: see the note there about other programs' hooks.
 
 The schema stays at v44, so coming from 0.143.0 nothing in the brain is converted. If you come from
 an older version, read the notes of 0.143.0 first: they ask for a copy of the brain.
