@@ -149,3 +149,44 @@ func TestInstallHooksKeepsTheFirstBackup(t *testing.T) {
 		}
 	}
 }
+
+// The new settings replace the file in one step: a write that stops half way
+// must not leave the user with a cut-off file and only an old backup.
+func TestWriteSettingsReplacesTheFile(t *testing.T) {
+	const before = `{"model":"opus"}`
+	real := seedSettings(t, before)
+	if err := os.Chmod(real, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Dir(real)
+	old, link := filepath.Join(dir, "old"), filepath.Join(dir, "link.json")
+	if err := os.Link(real, old); err != nil {
+		t.Fatal(err)
+	}
+	// People keep their settings in a dotfiles folder and link to it.
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeSettings(link, map[string]json.RawMessage{"model": json.RawMessage(`"new"`)}); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(old); string(data) != before {
+		t.Errorf("the file was rewritten in place: %s", data)
+	}
+	if info, err := os.Lstat(link); err != nil || info.Mode()&os.ModeSymlink == 0 {
+		t.Errorf("the link was replaced: %v %v", info, err)
+	}
+	info, err := os.Stat(real)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o640 {
+		t.Errorf("mode = %v, want 0640", info.Mode().Perm())
+	}
+	if data, _ := os.ReadFile(real); compact(t, data) != `{"model":"new"}` {
+		t.Errorf("content = %s", data)
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, "*.tmp-*")); len(left) != 0 {
+		t.Errorf("temporary files left: %v", left)
+	}
+}
