@@ -1,0 +1,151 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Hooks of other programs, with fields and types mnemos does not know.
+var foreignGroups = map[string][]string{
+	"PreToolUse": {
+		`{"matcher":"Bash","hooks":[{"type":"command","command":"/usr/local/bin/tool","args":["guard","--x"],"timeout":10}]}`,
+		`{"matcher":"*","later":{"b":1,"a":2},"hooks":[{"type":"prompt","prompt":"is this safe? a < b && c","model":"m"}]}`,
+	},
+	"SessionStart": {
+		`{"hooks":[{"type":"command","command":"othertool hook session-start","async":true,"statusMessage":"one"}]}`,
+		`{"hooks":[{"type":"command","command":"/bin/mnemos hook brief && /usr/local/bin/mine","if":"Bash(git *)"}]}`,
+	},
+	"Stop": {
+		`{"hooks":[{"type":"http","url":"http://127.0.0.1:1/h","headers":{"z":"1","a":"2"},"timeout":1.5}]}`,
+	},
+}
+
+func seedSettings(t *testing.T, body string) string {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func compact(t *testing.T, raw []byte) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := json.Compact(&b, raw); err != nil {
+		t.Fatalf("compact %s: %v", raw, err)
+	}
+	return b.String()
+}
+
+func eventGroups(t *testing.T, path string) map[string][]string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s struct {
+		Hooks map[string][]json.RawMessage `json:"hooks"`
+	}
+	if err := json.Unmarshal(data, &s); err != nil {
+		t.Fatal(err)
+	}
+	out := map[string][]string{}
+	for ev, groups := range s.Hooks {
+		for _, g := range groups {
+			out[ev] = append(out[ev], compact(t, g))
+		}
+	}
+	return out
+}
+
+func TestInstallHooksKeepsForeignEntriesWhole(t *testing.T) {
+	seed := map[string][]json.RawMessage{}
+	for ev, groups := range foreignGroups {
+		for _, g := range groups {
+			seed[ev] = append(seed[ev], json.RawMessage(g))
+		}
+	}
+	// A group shared between our hook and a foreign one.
+	seed["UserPromptSubmit"] = []json.RawMessage{json.RawMessage(
+		`{"z":true,"hooks":[{"type":"command","command":"'/old dir/mnemos' hook recall --db 'sqlite:///tmp/a b.db'"},{"type":"command","command":"/x","args":["y"]}],"a":1}`)}
+	body, err := encodeJSON(map[string]any{"hooks": seed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := seedSettings(t, string(body))
+	specs := hookSpecsFor(map[string]bool{"recall": true, "brief": true, "capture": true})
+	shared := `{"z":true,"hooks":[{"type":"command","command":"/x","args":["y"]}],"a":1}`
+
+	for run := 1; run <= 2; run++ {
+		if _, err := installHooks(path, "/bin/mnemos", "sqlite:///tmp/a.db", specs, true); err != nil {
+			t.Fatalf("run %d: %v", run, err)
+		}
+		got := eventGroups(t, path)
+		want := map[string][]string{"UserPromptSubmit": {shared}}
+		for ev, groups := range foreignGroups {
+			for _, g := range groups {
+				want[ev] = append(want[ev], compact(t, []byte(g)))
+			}
+		}
+		for ev, groups := range want {
+			if len(got[ev]) < len(groups) {
+				t.Fatalf("run %d, %s: got %v", run, ev, got[ev])
+			}
+			for i, g := range groups {
+				if got[ev][i] != g {
+					t.Errorf("run %d, %s[%d]\n got %s\nwant %s", run, ev, i, got[ev][i], g)
+				}
+			}
+		}
+		// Ours come after the foreign ones, once each.
+		for ev, n := range map[string]int{"UserPromptSubmit": 2, "SessionStart": 3, "SessionEnd": 1} {
+			if len(got[ev]) != n {
+				t.Errorf("run %d, %s: %d groups, want %d: %v", run, ev, len(got[ev]), n, got[ev])
+			}
+		}
+	}
+}
+
+func TestInstallHooksChangesNothingItCannotRead(t *testing.T) {
+	for name, body := range map[string]string{
+		"hooks is a list":    `{"hooks":[{"command":"x"}]}`,
+		"event is an object": `{"hooks":{"Stop":{"command":"x"},"PreToolUse":[]}}`,
+		"hooks is a string":  `{"hooks":"x"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := seedSettings(t, body)
+			specs := hookSpecsFor(map[string]bool{"recall": true})
+			if _, err := installHooks(path, "/bin/mnemos", "sqlite:///tmp/a.db", specs, true); err == nil {
+				t.Error("want an error")
+			}
+			if data, _ := os.ReadFile(path); string(data) != body {
+				t.Errorf("file changed to %s", data)
+			}
+		})
+	}
+}
+
+func TestInstallHooksKeepsTheFirstBackup(t *testing.T) {
+	const before = `{"model":"opus"}`
+	path := seedSettings(t, before)
+	specs := hookSpecsFor(map[string]bool{"recall": true})
+	for run := 1; run <= 2; run++ {
+		backup, err := installHooks(path, "/bin/mnemos", "sqlite:///tmp/a.db", specs, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(backup)
+		if err != nil {
+			t.Fatalf("run %d: %v", run, err)
+		}
+		if string(data) != before {
+			t.Errorf("run %d: backup holds %s", run, data)
+		}
+	}
+}

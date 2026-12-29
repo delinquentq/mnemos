@@ -499,7 +499,7 @@ func applyInitPlan(p initPlan) initResult {
 		case err != nil:
 			r.err("install hooks in %s: %s", p.settingsPath, err)
 		case backup != "":
-			r.ok("installed %d hook(s) in %s (backup: %s)", len(p.specs), p.settingsPath, backup)
+			r.ok("installed %d hook(s) in %s (as it was before mnemos: %s)", len(p.specs), p.settingsPath, backup)
 		default:
 			r.ok("installed %d hook(s) in %s", len(p.specs), p.settingsPath)
 		}

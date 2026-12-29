@@ -18,6 +18,13 @@ func readHooksMap(t *testing.T, path string) map[string][]hookMatcher {
 	return decodeHooks(top["hooks"])
 }
 
+// decodeHooks reads the hooks for the assertions here.
+func decodeHooks(raw json.RawMessage) map[string][]hookMatcher {
+	hooks := map[string][]hookMatcher{}
+	_ = json.Unmarshal(raw, &hooks)
+	return hooks
+}
+
 func countCommands(matchers []hookMatcher) int {
 	n := 0
 	for _, m := range matchers {
@@ -90,7 +97,7 @@ func TestInstallHooksPreservesForeignEntries(t *testing.T) {
 	var foreign, ours int
 	for _, m := range cmds {
 		for _, h := range m.Hooks {
-			if isMnemosHookCommand(h.Command) {
+			if isMnemosHookCommand(h.Command, "/bin/mnemos") {
 				ours++
 			} else if strings.Contains(h.Command, "/opt/other") {
 				foreign++
@@ -148,7 +155,7 @@ func TestBuildHookCommandQuotesDSN(t *testing.T) {
 	if !strings.Contains(cmd, "hook recall --db") {
 		t.Errorf("unexpected command: %q", cmd)
 	}
-	if !isMnemosHookCommand(cmd) {
+	if !isMnemosHookCommand(cmd, "/usr/local/bin/mnemos") {
 		t.Errorf("buildHookCommand output not recognized as ours: %q", cmd)
 	}
 	// Without inlining, no DSN in the command (config-carried).
@@ -180,5 +187,26 @@ func TestReadSettingsMalformedErrors(t *testing.T) {
 	}
 	if _, err := readSettings(path); err == nil {
 		t.Fatal("expected error on malformed settings.json")
+	}
+}
+
+func TestIsMnemosHookCommand(t *testing.T) {
+	const bin = "/opt/my tools/mn"
+	for cmd, want := range map[string]bool{
+		"mnemos hook recall":                          true,
+		"/usr/local/bin/mnemos hook brief --db 'a b'": true,
+		"'/it'\\''s here/mnemos' hook capture":        true,
+		`'C:\Program Files\mnemos.exe' hook capture`:  true,
+		buildHookCommand(bin, "", "recall", false):    true,
+		"othertool hook session-start":                false,
+		"/bin/not-mnemos hook recall":                 false,
+		"mnemos hook recall && /usr/local/bin/mine":   false,
+		"MNEMOS_X=1 mnemos hook recall":               false,
+		"/bin/wrapper /bin/mnemos hook recall":        false,
+		"mnemos hook recallx":                         false,
+	} {
+		if got := isMnemosHookCommand(cmd, bin); got != want {
+			t.Errorf("isMnemosHookCommand(%q) = %v, want %v", cmd, got, want)
+		}
 	}
 }

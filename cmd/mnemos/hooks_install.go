@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -112,19 +115,27 @@ func hookSpecsFor(behaviors map[string]bool) []hookSpec {
 	return specs
 }
 
+// shellWord matches one word as shQuote writes it, or an unquoted one.
+const shellWord = `(?:'[^']*'|\\'|[^\s'])+`
+
+// ourCommand is the only form init has ever written (buildHookCommand).
+var ourCommand = regexp.MustCompile(`^\s*(` + shellWord + `) hook ` +
+	`(?:recall|brief|capture|capture-incremental|stop|pre-compact|prompt-submitted|session-start|session-end)` +
+	`(?: --db ` + shellWord + `)?\s*$`)
+
 // isMnemosHookCommand reports whether a settings command string is one we own,
-// so re-running init replaces our entries instead of duplicating them.
-func isMnemosHookCommand(cmd string) bool {
-	for _, sub := range []string{
-		"hook recall", "hook brief", "hook capture",
-		"hook capture-incremental", "hook stop", "hook pre-compact",
-		"hook prompt-submitted", "hook session-start", "hook session-end",
-	} {
-		if strings.Contains(cmd, sub) {
-			return true
-		}
+// so re-running init replaces our entries instead of duplicating them. It has to
+// run mnemos (or bin, the binary doing the install) and nothing else: another
+// program's "hook brief", or our command inside a longer line, is not ours.
+func isMnemosHookCommand(cmd, bin string) bool {
+	m := ourCommand.FindStringSubmatch(cmd)
+	if m == nil {
+		return false
 	}
-	return false
+	program := strings.ReplaceAll(strings.ReplaceAll(m[1], `'\''`, "\x00"), "'", "")
+	program = strings.ReplaceAll(program, "\x00", "'")
+	name := program[strings.LastIndexAny(program, `/\`)+1:]
+	return program == bin || strings.TrimSuffix(name, ".exe") == "mnemos"
 }
 
 // buildHookCommand renders the shell command a hook runs. When inlineDSN is
@@ -150,34 +161,43 @@ func installHooks(settingsPath, bin, dsn string, specs []hookSpec, inlineDSN boo
 		return "", err
 	}
 
-	hooks := decodeHooks(top["hooks"])
+	hooks, err := readHooks(top["hooks"])
+	if err != nil {
+		return "", fmt.Errorf("read \"hooks\" in %s: %w; nothing was changed (fix it and re-run)", settingsPath, err)
+	}
 	// Drop our previous entries across every event, then add the fresh set.
-	for event, matchers := range hooks {
-		hooks[event] = dropMnemosMatchers(matchers)
-		if len(hooks[event]) == 0 {
+	// Everything else stays as it was written.
+	for event, groups := range hooks {
+		kept := dropMnemosHooks(groups, bin)
+		if len(kept) == 0 && len(groups) > 0 {
 			delete(hooks, event)
+			continue
 		}
+		hooks[event] = kept
 	}
 	for _, spec := range specs {
-		m := hookMatcher{
+		group, err := encodeJSON(hookMatcher{
 			Matcher: spec.Matcher,
 			Hooks: []hookCommand{{
 				Type:    "command",
 				Command: buildHookCommand(bin, dsn, spec.Sub, inlineDSN),
 				Timeout: spec.Timeout,
 			}},
+		})
+		if err != nil {
+			return "", err
 		}
-		hooks[spec.Event] = append(hooks[spec.Event], m)
+		hooks[spec.Event] = append(hooks[spec.Event], group)
 	}
 
-	encoded, err := json.Marshal(hooks)
+	encoded, err := encodeJSON(hooks)
 	if err != nil {
 		return "", err
 	}
 	top["hooks"] = encoded
 
 	if _, statErr := os.Stat(settingsPath); statErr == nil {
-		backup, err = backupFile(settingsPath)
+		backup, err = backupOnce(settingsPath)
 		if err != nil {
 			return "", err
 		}
@@ -188,31 +208,137 @@ func installHooks(settingsPath, bin, dsn string, specs []hookSpec, inlineDSN boo
 	return backup, nil
 }
 
-// dropMnemosMatchers removes matcher groups that are exclusively our hooks and
-// strips our commands from any shared groups, leaving foreign hooks intact.
-func dropMnemosMatchers(matchers []hookMatcher) []hookMatcher {
-	var kept []hookMatcher
-	for _, m := range matchers {
-		var foreign []hookCommand
-		for _, h := range m.Hooks {
-			if !isMnemosHookCommand(h.Command) {
-				foreign = append(foreign, h)
-			}
+// member is one field of a JSON object, kept in the order it was written.
+type member struct {
+	key   string
+	value json.RawMessage
+}
+
+// objectMembers splits a JSON object into its fields. ok is false for anything
+// that is not one.
+func objectMembers(raw json.RawMessage) (members []member, ok bool) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return nil, false
+	}
+	for dec.More() {
+		t, err := dec.Token()
+		key, isKey := t.(string)
+		if err != nil || !isKey {
+			return nil, false
 		}
-		if len(foreign) > 0 {
-			m.Hooks = foreign
-			kept = append(kept, m)
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, false
+		}
+		members = append(members, member{key, value})
+	}
+	return members, true
+}
+
+func joinMembers(members []member) (json.RawMessage, error) {
+	var b bytes.Buffer
+	b.WriteByte('{')
+	for i, m := range members {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		key, err := encodeJSON(m.key)
+		if err != nil {
+			return nil, err
+		}
+		b.Write(key)
+		b.WriteByte(':')
+		b.Write(m.value)
+	}
+	b.WriteByte('}')
+	return b.Bytes(), nil
+}
+
+// dropMnemosHooks removes our commands from an event's groups. A group without
+// any stays byte for byte; one that also holds other hooks loses only ours, and
+// keeps its other fields in order; one with only ours goes. A group of a shape
+// we do not know is not ours.
+func dropMnemosHooks(groups []json.RawMessage, bin string) []json.RawMessage {
+	kept := make([]json.RawMessage, 0, len(groups))
+	for _, group := range groups {
+		if rest, changed := withoutMnemos(group, bin); !changed {
+			kept = append(kept, group)
+		} else if rest != nil {
+			kept = append(kept, rest)
 		}
 	}
 	return kept
 }
 
-func decodeHooks(raw json.RawMessage) map[string][]hookMatcher {
-	hooks := map[string][]hookMatcher{}
-	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &hooks)
+// withoutMnemos returns the group without our hooks, nil when none is left.
+func withoutMnemos(group json.RawMessage, bin string) (rest json.RawMessage, changed bool) {
+	members, ok := objectMembers(group)
+	if !ok {
+		return nil, false
 	}
-	return hooks
+	for i, m := range members {
+		if m.key != "hooks" {
+			continue
+		}
+		var all, others []json.RawMessage
+		if json.Unmarshal(m.value, &all) != nil {
+			return nil, false
+		}
+		for _, raw := range all {
+			var h struct {
+				Command string `json:"command"`
+				Args    []any  `json:"args"`
+			}
+			// We never write args, so a hook that has them is not ours.
+			if json.Unmarshal(raw, &h) != nil || h.Args != nil || !isMnemosHookCommand(h.Command, bin) {
+				others = append(others, raw)
+			}
+		}
+		if len(others) == len(all) {
+			return nil, false
+		}
+		if len(others) == 0 {
+			return nil, true
+		}
+		value, err := encodeJSON(others)
+		if err != nil {
+			return nil, false
+		}
+		members[i].value = value
+		rest, err = joinMembers(members)
+		if err != nil {
+			return nil, false
+		}
+		return rest, true
+	}
+	return nil, false
+}
+
+// readHooks reads the "hooks" setting: an object of events, each a list of
+// groups. A missing or null setting is empty; any other shape is an error,
+// because writing over it would lose what it says.
+func readHooks(raw json.RawMessage) (map[string][]json.RawMessage, error) {
+	hooks := map[string][]json.RawMessage{}
+	if len(raw) == 0 || string(raw) == "null" {
+		return hooks, nil
+	}
+	if err := json.Unmarshal(raw, &hooks); err != nil {
+		return nil, err
+	}
+	return hooks, nil
+}
+
+// encodeJSON is json.Marshal without HTML escaping, so that "&&" in another
+// program's command is written back as it was.
+func encodeJSON(v any) (json.RawMessage, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(b.Bytes(), "\n"), nil
 }
 
 // readSettings loads a settings.json into an order-agnostic top-level map,
@@ -241,12 +367,27 @@ func writeSettings(path string, top map[string]json.RawMessage) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
 	}
-	out, err := json.MarshalIndent(top, "", "  ")
-	if err != nil {
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(top); err != nil {
 		return err
 	}
-	out = append(out, '\n')
-	return os.WriteFile(path, out, 0o600)
+	return os.WriteFile(path, out.Bytes(), 0o600)
+}
+
+// backupOnce keeps the state from before the first change: a second run must not
+// write its own output over it.
+func backupOnce(path string) (string, error) {
+	backup := path + ".bak-mnemos"
+	switch _, err := os.Stat(backup); {
+	case err == nil:
+		return backup, nil
+	case !errors.Is(err, os.ErrNotExist):
+		return "", err
+	}
+	return backupFile(path)
 }
 
 // backupFile copies path to path.bak-mnemos (overwriting a prior backup).
