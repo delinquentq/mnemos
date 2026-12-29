@@ -8,6 +8,16 @@ notable changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`mnemos init` keeps what you added to its hooks (#668).** A `timeout`, `if`, `statusMessage` or
+  matcher of your own on a Mnemos hook stays, and `init` says what it changed and what it kept. Each
+  run that changes the settings leaves a new backup of the file as it was (`.bak-mnemos`,
+  `.bak-mnemos.2`, …). A run with nothing to change writes nothing.
+  A capture timeout other than the 300 s default stays too. If it is too short for your capture
+  budget, every run of `init` warns that capture may be cut off; remove `timeout` from that hook and
+  run `init` again to have it set.
+
 ### Added
 
 - **A folder of notes can be indexed (`mnemos vault`).** Register a folder of Markdown files with
