@@ -128,7 +128,7 @@ func TestIncrementalHooksInstalled(t *testing.T) {
 		}
 	}
 	// Ours must still be recognised for idempotent re-install.
-	if !isMnemosHookCommand(buildHookCommand("/bin/mnemos", "sqlite:///tmp/a.db", "capture-incremental", true)) {
+	if !isMnemosHookCommand(buildHookCommand("/bin/mnemos", "sqlite:///tmp/a.db", "capture-incremental", true), "/bin/mnemos") {
 		t.Error("capture-incremental command not recognised as ours; re-running init would duplicate it")
 	}
 }

@@ -10,6 +10,12 @@ notable changes.
 
 ### Fixed
 
+- **`mnemos init` keeps other programs' hooks whole (#664).** It dropped `args` and every other
+  field it did not know from their entries in Claude Code's `settings.json`, and took any command
+  with `hook brief`, `hook capture` and the like for its own. It now changes only the commands it
+  wrote itself, changes nothing when it cannot read the hooks, and keeps the first backup.
+  **If you ran `mnemos init` with other hooks installed, check them.** `settings.json.bak-mnemos`
+  holds the state before the latest run only, so it may already lack those fields.
 - **The playground hands out a token (#661).** `token-mint` in `deploy/playground` could not make
   one, so nothing could be tried there, and the start looked fine. Now nginx starts only once there
   is a token.
