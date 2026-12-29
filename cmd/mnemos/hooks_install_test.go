@@ -193,17 +193,22 @@ func TestReadSettingsMalformedErrors(t *testing.T) {
 func TestIsMnemosHookCommand(t *testing.T) {
 	const bin = "/opt/my tools/mn"
 	for cmd, want := range map[string]bool{
-		"mnemos hook recall":                          true,
-		"/usr/local/bin/mnemos hook brief --db 'a b'": true,
-		"'/it'\\''s here/mnemos' hook capture":        true,
-		`'C:\Program Files\mnemos.exe' hook capture`:  true,
-		buildHookCommand(bin, "", "recall", false):    true,
-		"othertool hook session-start":                false,
-		"/bin/not-mnemos hook recall":                 false,
-		"mnemos hook recall && /usr/local/bin/mine":   false,
-		"MNEMOS_X=1 mnemos hook recall":               false,
-		"/bin/wrapper /bin/mnemos hook recall":        false,
-		"mnemos hook recallx":                         false,
+		"mnemos hook recall":                            true,
+		"/usr/local/bin/mnemos hook brief --db 'a b'":   true,
+		"'/it'\\''s here/mnemos' hook capture":          true,
+		`'C:\Program Files\mnemos.exe' hook capture`:    true,
+		buildHookCommand(bin, "", "recall", false):      true,
+		"othertool hook session-start":                  false,
+		"/bin/not-mnemos hook recall":                   false,
+		"mnemos hook recall && /usr/local/bin/mine":     false,
+		"/usr/local/bin/mine&&/bin/mnemos hook brief":   false,
+		"mnemos hook recall --db x;/usr/local/bin/mine": false,
+		"mnemos hook recall --db x>log":                 false,
+		"mnemos hook recall --db $(mine)":               false,
+		"mine|mnemos hook capture":                      false,
+		"MNEMOS_X=1 mnemos hook recall":                 false,
+		"/bin/wrapper /bin/mnemos hook recall":          false,
+		"mnemos hook recallx":                           false,
 	} {
 		if got := isMnemosHookCommand(cmd, bin); got != want {
 			t.Errorf("isMnemosHookCommand(%q) = %v, want %v", cmd, got, want)

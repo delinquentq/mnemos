@@ -115,8 +115,10 @@ func hookSpecsFor(behaviors map[string]bool) []hookSpec {
 	return specs
 }
 
-// shellWord matches one word as shQuote writes it, or an unquoted one.
-const shellWord = `(?:'[^']*'|\\'|[^\s'])+`
+// shellWord matches one word as shQuote writes it: quoted, or free of every
+// character it would have quoted. An operator therefore ends the word, so a
+// longer command line never passes for ours.
+const shellWord = `(?:'[^']*'|\\'|[^ \t\n'"\\$\x60&|;<>()*?\[\]#~])+`
 
 // ourCommand is the only form init has ever written (buildHookCommand).
 var ourCommand = regexp.MustCompile(`^\s*(` + shellWord + `) hook ` +
@@ -377,8 +379,8 @@ func writeSettings(path string, top map[string]json.RawMessage) error {
 	return os.WriteFile(path, out.Bytes(), 0o600)
 }
 
-// backupOnce keeps the state from before the first change: a second run must not
-// write its own output over it.
+// backupOnce keeps the earliest backup: a second run must not write its own
+// output over it.
 func backupOnce(path string) (string, error) {
 	backup := path + ".bak-mnemos"
 	switch _, err := os.Stat(backup); {
