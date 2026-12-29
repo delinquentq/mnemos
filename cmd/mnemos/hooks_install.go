@@ -443,7 +443,7 @@ func backupFile(path string) (string, error) {
 		return "", err
 	}
 	backup := path + ".bak-mnemos"
-	if err := os.WriteFile(backup, data, 0o600); err != nil {
+	if err := replaceFile(backup, data); err != nil {
 		return "", err
 	}
 	return backup, nil

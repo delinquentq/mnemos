@@ -190,3 +190,21 @@ func TestWriteSettingsReplacesTheFile(t *testing.T) {
 		t.Errorf("temporary files left: %v", left)
 	}
 }
+
+// A backup cut off half way would later pass for the earliest one.
+func TestBackupFileReplacesTheFile(t *testing.T) {
+	path := seedSettings(t, `{"model":"new"}`)
+	backup, old := path+".bak-mnemos", filepath.Join(filepath.Dir(path), "old")
+	if err := os.WriteFile(backup, []byte("before"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(backup, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backupFile(path); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(old); string(data) != "before" {
+		t.Errorf("the backup was rewritten in place: %s", data)
+	}
+}
