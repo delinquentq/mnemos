@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -24,6 +26,10 @@ type Vault struct {
 	Name  string    `json:"name"`
 	Root  string    `json:"root"`
 	Added time.Time `json:"added"`
+	// Include names notes the user let in although their names would leave
+	// them out. A mnemos that does not know the field drops it, which leaves
+	// them out again.
+	Include []string `json:"include,omitempty"`
 }
 
 // Store keeps the registry and, per vault, the index, the record and the lock,
@@ -35,6 +41,7 @@ type Store struct {
 	between      func() // for tests: between the two reads of Check
 	failRegistry error  // for tests
 	failSave     error  // for tests
+	failCompact  error  // for tests
 }
 
 // Open uses dir for the store. Nothing is created until something is written.
@@ -330,19 +337,103 @@ func (s *Store) Remove(v Vault) error {
 	return nil
 }
 
-// registered says whether the vault still is: it may have been removed while
-// the caller waited, and nothing may be written for it then.
-func (s *Store) registered(v Vault) error {
+// registered returns the vault as it is registered now: it may have been
+// removed or changed while the caller waited. Nothing may be written for a
+// removed one.
+func (s *Store) registered(v Vault) (Vault, error) {
 	list, err := s.List()
 	if err != nil {
-		return err
+		return v, err
 	}
 	for _, other := range list {
 		if other.ID == v.ID {
-			return nil
+			return other, nil
 		}
 	}
-	return fmt.Errorf("the vault %q has been removed", v.Name)
+	return v, fmt.Errorf("the vault %q has been removed", v.Name)
+}
+
+// Include lets in the one note at p, which its name leaves out. The next index
+// run reads it.
+func (s *Store) Include(v Vault, p string) (Vault, error) {
+	return s.setInclude(v, p, func(v Vault, p string) ([]string, error) {
+		if slices.Contains(v.Include, p) {
+			return v.Include, nil
+		}
+		if skipByName(path.Base(p)) != SecretName {
+			return nil, fmt.Errorf("%s is not left out for its name", p)
+		}
+		if !isNote(p) {
+			return nil, fmt.Errorf("%s: only a note can be let in", p)
+		}
+		// Asked of the scan itself, so that a path let in is one it reads.
+		got, err := Scan(v.Root, Options{Resolved: true, Include: []string{p}})
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range got.Files {
+			if f.Path == p {
+				return append(slices.Clone(v.Include), p), nil
+			}
+		}
+		for _, skip := range got.Skipped {
+			switch {
+			case skip.Path == p:
+				return nil, fmt.Errorf("%s is left out: %s", p, skip.Reason)
+			case strings.HasPrefix(p, skip.Path+"/"):
+				return nil, fmt.Errorf("%s is in a folder that is left out (%s: %s)", p, skip.Path, skip.Reason)
+			}
+		}
+		return nil, fmt.Errorf("%s: no such file in the vault (paths are relative to it, in its own capitals)", p)
+	})
+}
+
+// Exclude takes back an Include. The next index run takes the note out.
+func (s *Store) Exclude(v Vault, p string) (Vault, error) {
+	return s.setInclude(v, p, func(v Vault, p string) ([]string, error) {
+		kept := slices.DeleteFunc(slices.Clone(v.Include), func(in string) bool { return in == p })
+		if len(kept) == len(v.Include) {
+			return nil, fmt.Errorf("%s was not let in", p)
+		}
+		return kept, nil
+	})
+}
+
+func (s *Store) setInclude(v Vault, p string, change func(Vault, string) ([]string, error)) (Vault, error) {
+	p, err := vaultPath(p)
+	if err != nil {
+		return v, err
+	}
+	// The vault's own lock is what guards its list, so that reading the vault
+	// does not hold up the registry of all the others.
+	release, err := s.lock(v.ID)
+	if err != nil {
+		return v, err
+	}
+	defer release()
+	if v, err = s.registered(v); err != nil {
+		return v, err
+	}
+	include, err := change(v, p)
+	if err != nil || slices.Equal(include, v.Include) {
+		return v, err
+	}
+	unlock, err := s.lock("vaults")
+	if err != nil {
+		return v, err
+	}
+	defer unlock()
+	list, err := s.List()
+	if err != nil {
+		return v, err
+	}
+	for i := range list {
+		if list[i].ID == v.ID {
+			list[i].Include = include
+			return list[i], writeJSON(s.registryPath(), registry{Vaults: list})
+		}
+	}
+	return v, fmt.Errorf("the vault %q has been removed", v.Name)
 }
 
 // Move records that files were renamed. It moves no file.
@@ -352,7 +443,7 @@ func (s *Store) Move(v Vault, pairs [][2]string) (already [][2]string, err error
 		return nil, err
 	}
 	defer release()
-	if err := s.registered(v); err != nil {
+	if v, err = s.registered(v); err != nil {
 		return nil, err
 	}
 	rec, err := s.readRecord(v)

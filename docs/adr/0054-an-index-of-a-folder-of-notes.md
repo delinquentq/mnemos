@@ -23,7 +23,19 @@ which link to which. A link is not a statement about the world, and two notes wi
 5. **Links** are explicit (one file), unresolved (none) or ambiguous (several, all listed, none chosen): an exact path first, then a unique
    file name. All are written by the user. Inferred or verified edges, if they come, are kept apart from these.
 6. **What is left out** by default: hidden files, names that usually hold secrets, every symbolic link, files that are not regular or are
-   over 10 MiB (notes over 2 MiB). Each is reported with a reason. The home folder, anything above it and the file system's root cannot be a vault. A folder
+   over 10 MiB (notes over 2 MiB). Each is reported with a reason.
+   The names that usually hold secrets, of files and folders alike, in any capitals:
+   - ending in `.env`, `.pem`, `.key`, `.p12` or `.kdbx`, or starting with `id_rsa`, `id_dsa`, `id_ecdsa` or `id_ed25519`;
+   - containing `secret` or `credential`;
+   - containing `password`, `passwd`, `passphrase`, `passwort`, `passwoert`, `passwört`, `kennwort`, `kennwoert`, `kennwört` or
+     `zugangsdaten`, anywhere in the name (`Wlanpasswort`);
+   - one of these words with `-`, `_` or blanks inside (`pass-word`, `Zugangs Daten`), there as whole word parts only
+     (`compass word` is none).
+
+   A note about such a topic is let in one by one: `vault include <file>`, taken back with `--remove`. The exact path is kept in the
+   vault's entry; there are no patterns. A folder left out stays out with all that is in it. A note that is left out on a later run is
+   removed from the index. What a run deletes is overwritten in the file, and the file is then rewritten, so that what earlier runs
+   left behind goes too. The home folder, anything above it and the file system's root cannot be a vault. A folder
    is read through handles that cannot be led elsewhere by a link swapped in while reading.
    That holds from the file system's root down, so a vault below a folder that can be passed through but not listed is refused.
 
@@ -48,6 +60,9 @@ which link to which. A link is not a statement about the world, and two notes wi
 
 Left as they are in this first slice. None of them changes a note.
 
+- **Names that are not recognised:** other words (`PIN`, `TAN`, `login`) and other languages.
+- **A note let in by name** is named by its normalised path, so the same name in the other Unicode form is let in too, where a file
+  system keeps the two apart.
 - **Links that are not read:** reference-style links (`[a][ref]`), HTML links, bare and angle-bracket addresses, links in front matter.
 - **Rare spellings that are left out:** brackets nested more than once in a link label, parentheses nested more than three deep in a
   destination, a destination with spaces outside `<…>`, an escaped `#` in a destination.

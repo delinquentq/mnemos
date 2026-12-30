@@ -8,6 +8,13 @@ notable changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`mnemos vault` leaves out notes named for passwords (#673).** `passwords.md` was indexed. Names
+  containing `password`, `passwd`, `passphrase`, `passwort`, `kennwort` or `zugangsdaten` are now left out
+  and listed like other secret names; the next `vault index` removes those already indexed. A note
+  about the topic can be let in with `mnemos vault include <file>`.
+
 ## [0.145.0] — 2026-12-29
 
 Mnemos can now index a folder of notes, and `mnemos init` keeps what you added to its hooks. The

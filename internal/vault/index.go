@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -96,7 +97,8 @@ func (s *Store) openDB(v Vault) (*sql.DB, error) {
 	}
 	// A reader and an index run wait for each other instead of failing.
 	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(`PRAGMA busy_timeout = 5000`); err != nil {
+	// What a run deletes is overwritten in the same transaction.
+	if _, err := db.Exec(`PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON`); err != nil {
 		_ = db.Close()
 		return nil, err
 	}
@@ -118,7 +120,7 @@ func (s *Store) Index(v Vault, opts Options) (Report, error) {
 		return report, err
 	}
 	defer release()
-	if err := s.registered(v); err != nil {
+	if v, err = s.registered(v); err != nil {
 		return report, err
 	}
 	root, err := CheckRoot(v.Root)
@@ -134,7 +136,7 @@ func (s *Store) Index(v Vault, opts Options) (Report, error) {
 	if err != nil {
 		return report, err
 	}
-	opts.Parse, opts.Resolved = true, true
+	opts.Parse, opts.Resolved, opts.Include = true, true, v.Include
 	scanned, err := Scan(root, opts)
 	if err != nil {
 		return report, err
@@ -166,7 +168,7 @@ func (s *Store) Index(v Vault, opts Options) (Report, error) {
 		current[f.Path] = entry
 	}
 	for p, old := range previous {
-		if _, ok := current[p]; !ok && keptFor(p, scanned.Skipped) {
+		if _, ok := current[p]; !ok && keptFor(p, scanned.Skipped) && !leftOutByName(p, v.Include) {
 			old.unread = true // so nothing about it counts as gone
 			current[p] = old
 		}
@@ -202,7 +204,32 @@ func (s *Store) Index(v Vault, opts Options) (Report, error) {
 	if err != nil {
 		return report, errors.Join(err, s.writeRecord(v, before))
 	}
+	// Rows that were deleted stay readable in the file's free pages, those of
+	// earlier runs too. Rewriting it leaves only what is indexed now.
+	err = s.failCompact
+	if err == nil {
+		_, err = db.Exec(`VACUUM`)
+	}
+	if err != nil {
+		return report, fmt.Errorf("the index is saved, but what it no longer holds could not be cleared from its file; run index again: %w", err)
+	}
 	return report, nil
+}
+
+// leftOutByName reports whether the path, or a folder above it, is now left out
+// for its name. That needs no reading, so nothing keeps such an entry.
+func leftOutByName(p string, include []string) bool {
+	parts := strings.Split(p, "/")
+	for i, part := range parts {
+		why := skipByName(part)
+		if why == SecretName && i == len(parts)-1 && slices.Contains(include, p) {
+			continue
+		}
+		if why != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // keptFor reports whether a path's last indexed state stays: it, or a folder

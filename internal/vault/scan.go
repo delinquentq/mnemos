@@ -15,8 +15,10 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
@@ -76,6 +78,9 @@ type Options struct {
 	// Parse reads each note's properties and links while its bytes are at
 	// hand. The result never holds the bytes themselves.
 	Parse bool
+	// Include names notes that are read although their own name would leave
+	// them out: exact vault-relative paths, never patterns.
+	Include []string
 	// Resolved says that the folder is named as CheckRoot returns it, so no
 	// part of its path may have become a link.
 	Resolved   bool
@@ -183,7 +188,9 @@ func (s *scanner) folder(dir *os.Root, prefix string) error {
 	for _, entry := range list {
 		name := entry.Name()
 		rel := path.Join(prefix, name)
-		if why := skipByName(name); why != "" {
+		why := skipByName(name)
+		letIn := why == SecretName && isNote(name) && slices.Contains(s.opts.Include, norm.NFC.String(rel))
+		if why != "" && !letIn {
 			s.skip(rel, why)
 			continue
 		}
@@ -198,6 +205,8 @@ func (s *scanner) folder(dir *os.Root, prefix string) error {
 			s.skip(rel, Unreadable)
 		case listed.Mode()&os.ModeSymlink != 0:
 			s.skip(rel, Symlink)
+		case listed.IsDir() && letIn: // only a note is let in, never a folder
+			s.skip(rel, SecretName)
 		case listed.IsDir():
 			s.enter(dir, name, rel, listed)
 		case !listed.Mode().IsRegular():
@@ -309,10 +318,47 @@ func skipByName(name string) Reason {
 	case ".env", ".pem", ".key", ".p12", ".kdbx":
 		return SecretName
 	}
-	if privateKeyName.MatchString(low) || strings.Contains(low, "credential") || strings.Contains(low, "secret") {
+	if privateKeyName.MatchString(low) || strings.Contains(low, "credential") || strings.Contains(low, "secret") || namesAPassword(name) {
 		return SecretName
 	}
 	return ""
+}
+
+// The words for a password, in English and German. Written in one piece they
+// are long enough to count anywhere in a name: Wlanpasswort.
+var passwordWords = []string{
+	"password", "passwd", "passphrase", "passwort", "passwoert", "passwört",
+	"kennwort", "kennwoert", "kennwört", "zugangsdaten",
+}
+
+// splitPasswordName finds them written with "-", "_" or blanks inside, there
+// as whole word parts only: "pass" in "compass word" is no part of one.
+var splitPasswordName = regexp.MustCompile(`(?:^|\P{L})(?:pass[-_\t\p{Z}]+(?:words?|wds?|phrases?|wort(?:e|es|en|s)?|w(?:ö|oe)rt(?:e|er|ern)?)|` +
+	`kenn[-_\t\p{Z}]+(?:wort(?:e|es|en|s)?|w(?:ö|oe)rt(?:e|er|ern)?)|zugangs[-_\t\p{Z}]+daten)(?:\P{L}|$)`)
+
+// humps puts a blank where a capital starts a word: myPass, WLANPass.
+func humps(name string) string {
+	runes := []rune(name)
+	var out strings.Builder
+	for i, r := range runes {
+		if i > 0 && unicode.IsUpper(r) && (unicode.IsLower(runes[i-1]) ||
+			unicode.IsUpper(runes[i-1]) && i+1 < len(runes) && unicode.IsLower(runes[i+1])) {
+			out.WriteByte(' ')
+		}
+		out.WriteRune(r)
+	}
+	return out.String()
+}
+
+func namesAPassword(name string) bool {
+	name = norm.NFC.String(name) // macOS stores "ö" as two characters
+	low := strings.ToLower(name)
+	if slices.ContainsFunc(passwordWords, func(word string) bool { return strings.Contains(low, word) }) {
+		return true
+	}
+	// A capital inside a name starts a word part too.
+	return splitPasswordName.MatchString(low) ||
+		splitPasswordName.MatchString(strings.ToLower(humps(name)))
 }
 
 func isNote(name string) bool {

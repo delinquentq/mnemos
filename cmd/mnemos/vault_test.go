@@ -164,3 +164,87 @@ func TestVaultOutputAndArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestVaultInclude(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, "data"))
+	dir := filepath.Join(home, "notes")
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "passwords.md"), []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	human := Flags{Human: true}
+	run := func(want string, args ...string) {
+		t.Helper()
+		out, err := vaultOut(t, human, args...)
+		if err != nil || !strings.Contains(out, want) {
+			t.Fatalf("vault %v: %v\n%s", args, err, out)
+		}
+	}
+	registry := filepath.Join(home, "data", "mnemos", "vaults", "vaults.json")
+	if err := os.MkdirAll(filepath.Dir(registry), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(registry, []byte("damaged"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Looking at a folder needs no registry; that it cannot be read is said.
+	run("cannot be read", "inspect", dir)
+	if err := os.Remove(registry); err != nil {
+		t.Fatal(err)
+	}
+	run("notes", "add", dir)
+	run("passwords.md (secret_name)", "index")
+	if _, err := vaultOut(t, Flags{DryRun: true}, "include", "passwords.md"); err == nil {
+		t.Error("a dry run writes nothing")
+	}
+	run("passwords.md", "include", "passwords.md")
+	run("let in by name: passwords.md", "list")
+	run("1 to index", "inspect", dir)
+	// Where capitals do not tell folders apart, it is the same folder.
+	other := filepath.Join(home, "NOTES")
+	if _, err := os.Stat(other); err == nil {
+		run("1 to index", "inspect", other)
+	}
+	run("1 added", "index")
+	// A vault whose folder is now a link lends its exceptions to nothing.
+	moved := filepath.Join(home, "moved")
+	if err := os.Rename(dir, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(moved, dir); err == nil {
+		run("0 to index", "inspect", moved)
+		if err := os.Remove(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Rename(moved, dir); err != nil {
+		t.Fatal(err)
+	}
+	// The same when a folder above the vault became a link.
+	deep := filepath.Join(home, "above", "deep")
+	if err := os.MkdirAll(deep, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(deep, "passwords.md"), []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run("deep", "add", deep)
+	run("passwords.md", "include", "passwords.md", "--vault", "deep")
+	elsewhere := filepath.Join(home, "elsewhere")
+	if err := os.Rename(filepath.Join(home, "above"), elsewhere); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(elsewhere, filepath.Join(home, "above")); err == nil {
+		run("0 to index", "inspect", filepath.Join(elsewhere, "deep"))
+	}
+	run("removed", "remove", "deep")
+	run("passwords.md", "include", "passwords.md", "--remove")
+	run("1 removed", "index")
+	if _, err := vaultOut(t, human, "index", "--remove"); err == nil {
+		t.Error("--remove belongs to include")
+	}
+}
