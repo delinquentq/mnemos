@@ -307,7 +307,7 @@ func TestVersionAndDoctorSubcommands_EndToEndNonInteractive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	home := t.TempDir()
+	home, coverDir := t.TempDir(), t.TempDir()
 	run := func(args ...string) (string, string, error) {
 		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 		defer cancel()
@@ -323,6 +323,8 @@ func TestVersionAndDoctorSubcommands_EndToEndNonInteractive(t *testing.T) {
 			"MNEMOS_EMBED_PROVIDER=none",
 			"MNEMOS_JWT_SECRET=" + strings.Repeat("ab", 32),
 			runCommandEnv + "=1",
+			// Built with -cover, the command warns on stderr without a place for its data.
+			"GOCOVERDIR=" + coverDir,
 		}
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout = &stdout
