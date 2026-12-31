@@ -314,20 +314,17 @@ func validBuildMetadata(s string) bool {
 	return true
 }
 
-// isGitDescribePrerelease matches "<commits>-g<hex>" (with optional "-dirty"),
-// the suffix `git describe --tags --dirty` appends when HEAD is ahead of a tag.
+// isGitDescribePrerelease matches a prerelease that ends in "<commits>-g<hex>"
+// (with optional "-dirty"), which `git describe --tags --dirty` appends when
+// HEAD is ahead of a tag: "3-g8ab89eb" after v1.4.2, "rc.1-3-g8ab89eb" after
+// v1.5.0-rc.1.
 func isGitDescribePrerelease(pre string) bool {
-	s := strings.TrimSuffix(pre, "-dirty")
-	dash := strings.IndexByte(s, '-')
-	if dash <= 0 {
+	parts := strings.Split(strings.TrimSuffix(pre, "-dirty"), "-")
+	if len(parts) < 2 {
 		return false
 	}
-	count := s[:dash]
-	rest := s[dash+1:]
-	if !isAllDigits(count) || len(rest) < 5 || rest[0] != 'g' {
-		return false
-	}
-	return isAllHex(rest[1:])
+	count, hash := parts[len(parts)-2], parts[len(parts)-1]
+	return isAllDigits(count) && len(hash) >= 5 && hash[0] == 'g' && isAllHex(hash[1:])
 }
 
 // isGoPseudoPart matches the "<14-digit-timestamp>-<12-hex-hash>" identifier

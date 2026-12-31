@@ -25,7 +25,8 @@ const (
 	// DefaultReleasesURL is the public GitHub releases endpoint for Mnemos.
 	// Fetching recent releases in one unauthenticated GET lets Mnemos see both
 	// the newest release and whether any release in between fixed a security issue.
-	DefaultReleasesURL = "https://api.github.com/repos/klarlabs-studio/mnemos/releases?per_page=20"
+	// 100 is the most that GitHub returns at once.
+	DefaultReleasesURL = "https://api.github.com/repos/klarlabs-studio/mnemos/releases?per_page=100"
 
 	// DefaultCheckInterval bounds network queries to at most once a day.
 	DefaultCheckInterval = 24 * time.Hour

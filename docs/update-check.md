@@ -13,7 +13,7 @@ Mnemos sends one unauthenticated `GET` request to the public GitHub releases
 API:
 
 ```text
-GET https://api.github.com/repos/klarlabs-studio/mnemos/releases?per_page=20
+GET https://api.github.com/repos/klarlabs-studio/mnemos/releases?per_page=100
 User-Agent: mnemos
 Accept: application/vnd.github+json
 ```
@@ -23,7 +23,8 @@ version, or the project is sent. No token or cookie is attached.
 
 The response is treated as untrusted: only strictly validated Semantic
 Versioning 2.0.0 release numbers are stored or displayed, and drafts and
-prereleases are ignored when selecting the latest release.
+prereleases are ignored when selecting the latest release. Mnemos looks at the
+100 newest releases, so the note about a security fix covers those.
 
 ## When it asks
 

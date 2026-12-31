@@ -125,6 +125,8 @@ func TestParseComparableVersion_SkipsDevBuilds(t *testing.T) {
 		"0.144.1-dirty",
 		"v0.144.1-3-g8ab89eb",
 		"v0.144.1-3-g8ab89eb-dirty",
+		"v1.5.0-rc.1-3-g8ab89eb",
+		"v1.5.0-rc.1-3-g8ab89eb-dirty",
 		"1.5.0-rc.1-dirty",
 		"1.5.0-dev",
 		"1.5.0-dev.1",
@@ -143,6 +145,7 @@ func TestParseComparableVersion_SkipsDevBuilds(t *testing.T) {
 		"1.5.0-rc.1",
 		"v1.5.0-beta.2",
 		"1.5.0-alpha.1",
+		"1.5.0-rc-3",
 	}
 	for _, raw := range comparable {
 		if _, ok := ParseComparableVersion(raw); !ok {
